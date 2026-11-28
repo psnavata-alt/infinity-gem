@@ -89,12 +89,114 @@ OWN_SAM_V10 = "InfinityGEM_SAM_PHL_2023_own_v1.0.csv"
 # as v1.0 here, so an oil shock on it uses the file's own crude share and the PSA coal and LNG path, as on v1.0
 OWN_SAM_V10_FAMILY = (OWN_SAM_V10, "InfinityGEM_SAM_PHL_2023_own_v1.1.csv")
 CUSTOMS_V09 = paths.DATA_PROCESSED / "fuel_trade_customs_2023_v0.9_inputs.csv"
+INPUTS_V10 = paths.DATA_PROCESSED / "fuel_tax_and_coal_gva_2023_v1.0_inputs.csv"   # tools/build_own_sam_2023.INPUTS_V10
+
+# 26 Nov 2026 (a FIX, no default result changes, check OSF1): the v1.0 family is now recognised
+# by the SAM's CONTENTS, not only by its file name. Before, any SAM file not NAMED in OWN_SAM_V10_FAMILY (e.g. a v1.2 candidate, or a renamed copy of v1.1) silently got PSA's 2018 shares (+0.03-0.04 pp on the 0.4.3 central case).
+# What makes the file's own crude share and the PSA coal and LNG path right for a SAM is its FUEL ACCOUNT, so that is what is tested.
+# A SAM is in the family when it has the coal and petroleum splits (ccoal, acoal, cpetr, apetr, cmine) and v1.0's fuel cells from
+# their sources, each within FAMILY_TOL (P bn):
+#   F1 imports of refined and other petroleum (row, cpetr) = PSA customs 2023 (CUSTOMS_V09; v0.9's build);
+#   F2 imports of coal (row, ccoal) = PSA customs 2023, and F3 exports of coal (ccoal, row) = PSA customs 2023 (v0.9's coal account);
+#   F4 mining imports (row, cmine) hold at least customs crude + LNG (so the crude share lies in (0, 1]);
+#   F5 taxes on fuel products (stax, cpetr) = v1.0's fuel tax row (excise + VAT, INPUTS_V10), the cell v1.0 set from data and v0.9
+#      left at 165.1 bn. F5 keeps v0.9 (customs fuel imports, older tax row) OUT, as its runs always were.
+# The fuel import and coal cells are the ones the oil shock reads; F5 marks v1.0's build. v1.0, v1.1, a research v1.2c and its one-change
+# files pass; IFPRI's SAMs and the PSA-consistent and updated SAMs have no ccoal, and the project's v0.1-v0.9 fail F1-F3 or F5.
+# The name list stays as the fast path (a file named there is in the family, exactly as before, even if its cells were edited; a
+# mismatch is warned). Not in the family = import_shares() (PSA 2018), as before, but no longer silently for an Infinity GEM SAM: a SAM that
+# looks like Infinity GEM's own (its file name has 'InfinityGEM_SAM_PHL_2023_own', or it has the coal split) and is not recognised raises
+# OilSharesFallbackWarning (once per file) and a logging warning. Every decision is recorded in SAM_FAMILY_LOG (by SAM source) and
+# on the model (m.oil_sam_family); scenarios/combined_revised.Runs keeps it as Runs.oil_sam_family and its report prints it.
+FAMILY_TOL = 1e-6                       # P bn; v1.0, v1.1 and v1.2c match their sources to about 1e-10
+SAM_FAMILY_LOG: dict = {}               # SAM source -> the record of sam_family()
+_WARNED: set = set()
+
+
+class OilSharesFallbackWarning(UserWarning):
+    """A Infinity GEM SAM was not recognised as the v1.0 family: the oil shock uses PSA's 2018 shares, not the SAM's own."""
+
+
+_FP_CACHE: dict = {}
+
+
+def _family_fingerprint() -> dict:
+    """The v1.0 family's fuel cells from their sources (CUSTOMS_V09, INPUTS_V10), P bn; read once."""
+    if not _FP_CACHE:
+        c = pd.read_csv(CUSTOMS_V09, comment="#").set_index("key")["value"]
+        v = pd.read_csv(INPUTS_V10, comment="#").set_index("key")["value"]
+        _FP_CACHE.update({
+            ("row", "cpetr"): float(c["customs imports 2023, CIF: refined and other petroleum (HS 2710, 2711.12-.19 and .29, 2704, "
+                                     "2706-2708, 2712-2715)"]),
+            ("row", "ccoal"): float(c["customs imports 2023, CIF: coal (HS 2701-2703)"]),
+            ("ccoal", "row"): float(c["customs exports 2023, FOB: coal (HS 2701-2703)"]),
+            ("stax", "cpetr"): float(v["taxes on fuel products (stax, cpetr) 2023 = excise + VAT (the v1.0 target)"]),
+            "crude + LNG": float(c["customs imports 2023, CIF: crude oil (HS 2709)"])
+            + float(c["customs imports 2023, CIF: natural gas and LNG (HS 2711.11, 2711.21)"])})
+    return _FP_CACHE
+
+
+def family_by_contents(t: pd.DataFrame) -> tuple[bool, list]:
+    """Tests F1-F5 above on a SAM table; returns (in the family, the tests that failed with their values)."""
+    need = ("ccoal", "acoal", "cpetr", "apetr", "cmine", "row", "stax")
+    miss = [a for a in need if a not in t.index or a not in t.columns]
+    if miss:
+        return False, [f"accounts missing: {', '.join(miss)}"]
+    fp, bad = _family_fingerprint(), []
+    for tag, cell in (("F1", ("row", "cpetr")), ("F2", ("row", "ccoal")), ("F3", ("ccoal", "row")), ("F5", ("stax", "cpetr"))):
+        x = float(t.loc[cell])
+        if not abs(x - fp[cell]) <= FAMILY_TOL:
+            bad.append(f"{tag} {cell[0]} x {cell[1]} = {x:.6f}, the family's {fp[cell]:.6f}")
+    cm = float(t.loc["row", "cmine"])
+    if not cm >= fp["crude + LNG"] - FAMILY_TOL:
+        bad.append(f"F4 row x cmine = {cm:.6f} < customs crude + LNG {fp['crude + LNG']:.6f}")
+    return not bad, bad
+
+
+def sam_family(m) -> dict:
+    """26 Nov 2026: which oil shares model m (or a SAM) gets, and why. Returns a record: 'family' (True = the SAM's own crude
+    share and the PSA coal and LNG path), 'basis' ('name', 'contents' or 'none'), 'sam' (the file name), 'shares' (a plain line),
+    'own_like' and 'failed' (the content tests that failed). Recorded in SAM_FAMILY_LOG and on m; warns as the notes above say."""
+    s = getattr(m, "sam", m)
+    src = str(getattr(s, "source", ""))
+    t = getattr(s, "table", None)
+    name = src.replace("\\", "/").split("/")[-1].split(" (")[0]
+    by_name = any(n in src for n in OWN_SAM_V10_FAMILY)
+    ok, failed = family_by_contents(t) if isinstance(t, pd.DataFrame) else (False, ["no SAM table"])
+    family = by_name or ok
+    own_like = "InfinityGEM_SAM_PHL_2023_own" in src or (isinstance(t, pd.DataFrame) and "ccoal" in t.index)
+    basis = "name" if by_name else ("contents" if ok else "none")
+    rec = {"family": family, "basis": basis, "sam": name, "own_like": bool(own_like), "failed": failed,
+           "shares": ("the SAM's own crude share (customs crude / its mining imports) and the PSA coal and LNG path: Infinity GEM SAM v1.0 "
+                      f"family by {basis}") if family else
+                     ("PSA 2018 shares (import_shares()): " + ("NOT recognised as the Infinity GEM SAM v1.0 family (" + "; ".join(failed) + ")"
+                                                             if own_like else "not the project own SAM (as intended)"))}
+    msg = None
+    if by_name and not ok:
+        msg = (f"{name}: named as the Infinity GEM SAM v1.0 family but its fuel cells differ ({'; '.join(failed)}); the family's shares are "
+               "used, as before (infinity_gem/oil.py)")
+    elif not family and own_like:
+        msg = (f"{name}: an Infinity GEM SAM NOT recognised as the v1.0 family ({'; '.join(failed)}); the oil shock uses PSA's 2018 shares, "
+               "not the SAM's own crude share, and no coal and LNG path (infinity_gem/oil.py)")
+    if msg and src not in _WARNED:
+        _WARNED.add(src)
+        import logging
+        import warnings
+        logging.getLogger(__name__).warning(msg)
+        warnings.warn(msg, OilSharesFallbackWarning, stacklevel=3)
+    SAM_FAMILY_LOG[src] = rec
+    if s is not m:
+        try:
+            m.oil_sam_family = rec
+        except Exception:                                             # a model that refuses attributes still gets the log entry
+            pass
+    return rec
 
 
 def is_own_sam_v10(m) -> bool:
-    """True if model m was calibrated to Infinity GEM SAM v1.0 (the file named in its SAM's source); 21 Nov 2026: or v1.1 (opt-in)."""
-    src = str(getattr(getattr(m, "sam", None), "source", ""))
-    return any(n in src for n in OWN_SAM_V10_FAMILY)
+    """True if model m was calibrated to Infinity GEM SAM v1.0 (the file named in its SAM's source); 21 Nov 2026: or v1.1 (opt-in).
+    26 Nov 2026: or any SAM whose fuel account is v1.0's (sam_family, by contents); an Infinity GEM SAM that is not is warned."""
+    return sam_family(m)["family"]
 
 
 def crude_share_own_sam(m) -> float:

@@ -2,6 +2,22 @@
 
 The public repository continues the version numbers of the code base it was built from, so the version notes in the code ("added in 0.3.7") stay meaningful. Up to 0.3.13 every upgrade after 0.2 was opt-in; since 0.4 the scenario scripts' default setting changes their results on purpose (below). The setting "0.2 published" still reproduces the 0.2 results exactly (check R0).
 
+## 0.4.4 (29 November 2026)
+
+This release brings the repository to version 0.4.4 of the code base (28 November 2026). The previous public version was 0.4.3.
+
+**No default result changes.** The scenario scripts' default setting is still "0.4.3 recommended", its central case is unchanged, and the setting "0.2 published" (the engines' code defaults) still reproduces version 0.2 exactly (check R0).
+
+- **The Simulator offers "0.4.3 recommended" and starts on it** (`infinity_gem/settings.py`: `SIMULATOR_SETTINGS`, `SIMULATOR_DEFAULT`). Over time it runs the engine of the 2026 scenarios (`scenarios/combined_revised.py`): the own SAM v1.1, the short-run price and labour assumptions in 2025-2027 and the central bank's policy rule, whose rate gap by year is added to the results. The one-year pages use SAM v1.1 with the one-year parameters and leave out the short-run parts, which exist only over time; the page says so. New poor are counted on PSA's FIES 2025. "0.3 recommended" and "0.2 published" stay choices and give exactly what they gave before. The poverty results need the FIES files, which you download from PSA (`data/raw/fies/README.md`).
+- **The test shock** (`scenarios/my_test_shock.py`) has a `SETTING` line: it stays on "0.2 published", and "0.3 recommended" or "0.4.3 recommended" can be typed in. The report's name and text now state the poverty base of the run (FIES 2023 under 0.2 and 0.3, FIES 2025 under 0.4.3).
+- **A fix with no change to any result:** the oil shock picks its fuel shares by what is in the SAM, not by the SAM file's name (`infinity_gem/oil.py`, `sam_family`). Every SAM in `data/` gets the same shares as before; a renamed or new own SAM no longer falls back to PSA's 2018 shares without a warning.
+- **The one-at-a-time sensitivity of the 0.4.3 default** (`scenarios/sensitivity_oat_043.py`), the source of section 6 of the Assumptions page on the project's website. Two of its cases (`wc_lo`, `wc_hi`: the wage curve at the error band of its estimate) read a calibration table that is not in this repository, so they report NOT RUN with the reason; every other case runs (the poverty rows need the FIES files).
+- **New, opt-in** (off unless named): a business-confidence channel on durable equipment investment, with its elasticity estimated on Philippine data (`infinity_gem/equipment_confidence.py`, `INFINITY_GEM_EQUIP_CHANNEL`; the estimate and its source are in `docs/guides/08_PARAMETERS_AND_SOURCES.md`).
+
+**Checks.** The validation suite has 126 checks (116 in 0.4.3). Of the 10 new ones, BM1, WL1 and HG1, the three standard numerical tests of a CGE model (benchmark replication, Walras's law, price homogeneity) on the default setting and on SAM v1.0 (`checks/test_standard_cge.py`), run here; OSF1, A3, EQC1, JRC1, GDP186, BSP2 and CT3 report NOT RUN, with the reason (`docs/STATUS.md`).
+
+**Known issues:** as in 0.4.3 (below).
+
 ## 0.4.3 (25 November 2026)
 
 This release brings the repository to version 0.4.3 of the code base (21 November 2026). The previous public version was 0.4.2.
@@ -32,7 +48,7 @@ This release brings the repository to version 0.4.2 of the code base (18 Novembe
 
 **New, opt-in** (no effect unless named): an engine fallback for a year whose switching employment cap does not settle (that year alone is re-solved with the smooth cap; check EF1); a ceiling on the markup gap rule's pass-through (MC1); conventions of the policy rule (targets by quarter, an expected-inflation term from last year, observed decisions; MT1); a short-run private-investment accelerator (ACC1); a short-run export (CET) elasticity (CET1); an estimate of the within-year peso pass-through into non-oil import prices for `sr_erpt` (ERP1); the setting "0.4.2 candidate", which reads a saved re-fit result that is not in this release, so it is unavailable here; DSGE milestones 27-30 (`research/dsge/`: wage indexation, dollar pricing of exports, the oil-supply responses of local projections as a benchmark, an oil-system prior).
 
-**Checks.** The validation suite has 116 checks (85 in 0.3.13.dev4). Of the new ones, TS1, OL1, MT1, MC1 and ACC1 run here with their standalone tests; FB1 and R41F (FIES 2025), S13 (as S12), R4, R41 and R42 (the reference tests of the central 2026 case, not in this release), EF1, CET1, IS1 and ERP1 (they compare with saved results of earlier runs), RG1 (regional research) and RB1 (a research batch) report NOT RUN, with the reason (`docs/STATUS.md`). Check X3 runs the DSGE tests of milestones 27 and 28 except one each (T27f, T28e), and skips milestone 30's: they need the saved particle cloud of a long estimation run and report themselves not run without it.
+**Checks.** The validation suite has 102 checks (85 in 0.3.13.dev4). Of the new ones, TS1, OL1, MT1, MC1 and ACC1 run here with their standalone tests; FB1 and R41F (FIES 2025), S13 (as S12), R4, R41 and R42 (the reference tests of the central 2026 case, not in this release), EF1, CET1, IS1 and ERP1 (they compare with saved results of earlier runs), RG1 (regional research) and RB1 (a research batch) report NOT RUN, with the reason (`docs/STATUS.md`). Check X3 runs the DSGE tests of milestones 27 and 28 except one each (T27f, T28e), and skips milestone 30's: they need the saved particle cloud of a long estimation run and report themselves not run without it.
 
 **Known issues**
 - **The rice import duty in the own SAM v1.0.** The SAM's import tax on milled rice is 48.1% of the value of milled-rice imports, against a statutory tariff of 35% in 2023. The difference is under review (a diagnostic is running). Results that depend on the rice tariff or on rice imports should be read with this in mind; a correction, if needed, will come as a new SAM version.

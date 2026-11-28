@@ -2,8 +2,9 @@
 
     py scenarios/my_test_shock.py
 
-The report goes to outputs/<REPORT_NAME>_<date>.md. It uses the same engines as the Simulator (app/engines.py,
-checked by A1), so the numbers match what the Simulator gives for the same inputs.
+The report goes to outputs/<REPORT_NAME>_<date>.md (with "_fies25" at the end when its new poor are on the FIES 2025 base, as
+under "0.4.3 recommended"; the report names its base). It uses the same engines as the Simulator (app/engines.py,
+checked by A1 and A3), so the numbers match what the Simulator gives for the same inputs and the same SETTING (27 Nov 2026).
 
 To keep a test, first save a copy of this file under a new name (e.g. scenarios/test_oil_30.py) and change
 REPORT_NAME, so the next test does not overwrite it. 
@@ -21,6 +22,12 @@ TRANSFERS_TO = "bottom40"              # who receives them: "bottom40", "bottom2
 REMIT_PCT = 0.0                        # remittances, % change
 PESOS_OF = "2025"                      # the year the ₱ amounts belong to: "2025" or "H1_2025"
 ELASTICITIES = {"sigma_va": 0.8, "sigma_q": 2.0, "omega_t": 2.0}   # CGE defaults; change to test sensitivity
+#                                      (with "0.3 recommended" or "0.4.3 recommended" write ELASTICITIES = None to use their own
+#                                      Philippine set; numbers here replace it in every sector, as a sensitivity test)
+SETTING = "0.2 published"              # model setting: "0.2 published" (as every report made with this file before 27 Nov 2026),
+#                                      "0.3 recommended" or "0.4.3 recommended" (Infinity GEM's current setting, on its own SAM; on this
+#                                      one-year run without its short-run price, labour and BSP-rule parts, which exist only over time;
+#                                      new poor on FIES 2025). The same choices as the Simulator's "Model setting".
 SOURCES = "Illustrative test. Give a dated source for every number before any use."
 # =========================================================================================
 
@@ -34,6 +41,7 @@ ROOT = Path(os.environ.get("Infinity_GEM_ROOT") or Path(__file__).resolve().pare
 sys.path[:0] = [str(ROOT), str(ROOT / "scenarios")]
 from _common import PSA_GDP, Report                  # noqa: E402
 from app import engines as E                        # noqa: E402
+from infinity_gem.fies_base import LABEL as FIES_LABEL  # noqa: E402
 
 if not re.fullmatch(r"[A-Za-z0-9_]+", REPORT_NAME):
     sys.exit("REPORT_NAME may use only letters, numbers and _ (no spaces).")
@@ -44,16 +52,29 @@ if TRANSFERS_TO not in TO:
     sys.exit('TRANSFERS_TO must be "bottom40", "bottom20" or "all".')
 if PESOS_OF not in ("2025", "H1_2025"):
     sys.exit('PESOS_OF must be "2025" or "H1_2025".')
+if SETTING not in E.ST.SIMULATOR_SETTINGS:           # 27 Nov 2026: the Simulator's settings
+    sys.exit("SETTING must be one of: " + ", ".join(f'"{x}"' for x in E.ST.SIMULATOR_SETTINGS) + ".")
+BASE = E.fies_base_of(SETTING)                       # 27 Nov 2026: the FIES base of this run's new poor (the engines' choice for the
+#                                                      setting: FIES 2025 under 0.4.3, FIES 2023 otherwise); the report's name follows it
 
 shocks = E.Shocks(construction_bn=CONSTRUCTION_BN, govcons_bn=GOVCONS_BN, transfers_bn=TRANSFERS_BN, transfers_to=TO[TRANSFERS_TO],
                   remit_pct=REMIT_PCT, oil_pct=OIL_PCT, petroleum_share=PETROLEUM_SHARE,
                   gdp_bn=PSA_GDP[2025] if PESOS_OF == "2025" else PSA_GDP["H1_2025"])
-print("Running:", "; ".join(shocks.describe()))
-table, results, notes = E.compare_all(shocks, ELASTICITIES)
+print("Running:", "; ".join(shocks.describe()), f"(setting: {SETTING})")
+if SETTING == "0.2 published":
+    table, results, notes = E.compare_all(shocks, ELASTICITIES)     # the call as before 27 Nov 2026 (same numbers)
+else:
+    table, results, notes = E.compare_all(shocks, ELASTICITIES, 2023, SETTING)
 
-rep = Report(TITLE, REPORT_NAME)
+rep = Report(TITLE, REPORT_NAME, fies_base=BASE)
 rep.p("**Shocks:** " + "; ".join(shocks.describe()) + f". Peso amounts are in {PESOS_OF} pesos, converted by GDP share.")
-rep.p(f"**Elasticities (CGE):** {ELASTICITIES}. **Sources:** {SOURCES}")
+rep.p(f"**Model setting:** {SETTING}. **Elasticities (CGE):** "
+      + ("the setting's own (Philippine set)" if ELASTICITIES is None else str(ELASTICITIES))
+      + (" (uniform numbers replacing the setting's Philippine set: a sensitivity test)" if ELASTICITIES is not None
+         and SETTING != "0.2 published" else "")
+      + (". The petroleum share is not used: the setting's SAM has refined petroleum as its own account" if SETTING != "0.2 published"
+         and OIL_PCT else "") + f". **New poor:** on the {FIES_LABEL[BASE]} base (the household survey of this setting's poverty "
+      f"figures). **Sources:** {SOURCES}")
 rep.h("Same shock, different models")
 shown = table.apply(lambda col: [("–" if v != v else (f"{v:,.0f}" if "persons" in i else f"{v:,.2f}")) for i, v in col.items()])
 shown.index = table.index

@@ -90,7 +90,15 @@ OPTION_C_SETTINGS = ("0.4.3 recommended", "0.4.1 recommended", "0.4 recommended"
 # The Simulator (app/) offers the settings it runs: its one-year CGE and its dynamic page use the petroleum-split IFPRI SAM without
 # the rice accounts, where option (c) was not fitted; there "0.4 recommended" would equal "0.3 recommended" (static) or be refused
 # (dynamic). Bringing 0.4 to the Simulator's dynamic page is a separate step (13 Nov 2026).
-SIMULATOR_SETTINGS = ("0.3 recommended", "0.2 published")
+# 27 Nov 2026 (opt-in): "0.4.3 recommended" added as a CHOICE. Under it the Simulator runs on Infinity GEM's own
+# SAM (app/engines.py INFINITY_GEM_SAM_SETTINGS): over time the 2026 scenarios' engine in full (dynamic_kwargs with rice=True, land="fixed", as
+# scenarios/combined_revised.Runs), one-year pages this module's cge_kwargs("0.4.3 recommended", rice=True) (option (c) and the BSP rule
+# are dynamic-only and are left out, with a note on the page); new poor on FIES 2025. Check A3 (checks/test_simulator_043.py).
+# SIMULATOR_DEFAULT is the choice the Simulator starts on. Since version 0.4.4 (Sat 28 Nov 2026) it is "0.4.3 recommended" (before: "0.3 recommended", 27 Nov 2026;
+# check A3 T1 pins this value). "0.3 recommended" and "0.2 published" stay choices on the page. The engines' own code default stays
+# "0.2 published" (check R0), and the test shock scenarios/my_test_shock.py keeps SETTING = "0.2 published".
+SIMULATOR_SETTINGS = ("0.4.3 recommended", "0.3 recommended", "0.2 published")
+SIMULATOR_DEFAULT = "0.4.3 recommended"     # was "0.3 recommended" (since version 0.4.4, 28 Nov 2026)
 # ---------------------------------------------------------------------------------------------------------------------------------
 # "0.4 recommended" (13 Nov 2026): option (c) at the T15 point on Infinity GEM's own SAM v1.0, the margin floor -1 and the BSP rule. THE ONE PLACE
 # these values live: dynamic_kwargs() reads them, and so does every 2026 scenario script through scenarios/combined_revised.Runs. Sources:

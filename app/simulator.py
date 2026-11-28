@@ -68,24 +68,33 @@ PRESETS = {
 # ---------------------------------------------------------------------- helpers
 @st.cache_resource(show_spinner="Loading the data and calibrating the models (first time only)…")
 def warm_up(setting: str = "0.2 published"):
-    E.microsim(); E.io_table(); E.sam_model(2023)
+    E.microsim(); E.io_table(); E.sam_model(2023)            # 27 Nov 2026: FIES 2025 (0.4.3) is read at its first run (engines)
     for c in E.MAIN_CLOSURES:
         E.cge_model(c, None, setting)
     return True
 
 
-@st.cache_resource(show_spinner="Loading the FIES 2023 households (first time only)…")
-def household_detail():
+@st.cache_resource(show_spinner="Loading the FIES households (first time only)…")
+def household_detail(base: str = E.SIMULATOR_FIES_BASE):
     from infinity_gem.household import HouseholdDetail
-    return HouseholdDetail(base=E.SIMULATOR_FIES_BASE)   # 18 Nov 2026: FIES 2023, as the Simulator's labels and LFS option (engines.py)
+    return HouseholdDetail(base=base)   # 18 Nov 2026: FIES 2023, as the Simulator's labels and LFS option (engines.py); 27 Nov 2026:
+    #                                     the result's own base (FIES 2025 under "0.4.3 recommended")
 
 
 def show_household(r: dict, key: str):
-    """0.3.1: deciles, poor families and persons, food equivalents, from the same CGE run."""
+    """0.3.1: deciles, poor families and persons, food equivalents, from the same CGE run.
+    27 Nov 2026: on the result's FIES base (r["fies_base"]; FIES 2023 for results without it, as before)."""
     if not r.get("ok") or r.get("model") is None:
         return
+    base = r.get("fies_base", E.SIMULATOR_FIES_BASE)
+    yr = {"fies2023": "2023", "fies2025": "2025"}[base]
     with st.expander("👪 Household detail: deciles, poor families and persons, food equivalents (new in 0.3.1)"):
-        hd = household_detail()
+        try:
+            hd = household_detail(base)
+        except (FileNotFoundError, OSError):
+            st.warning(f"The FIES {yr} household file is not on this computer, so the household detail cannot be shown. It goes in the "
+                       "folder data/raw/fies/ (download it from PSA: data/raw/fies/README.md).")
+            return
         g = hd.group_effects(r["model"], r["base"], r["sim"])
         c1, c2 = st.columns(2)
         rank = c1.radio("Deciles", ["PSA per-person income deciles (PSA's definition)",
@@ -95,7 +104,10 @@ def show_household(r: dict, key: str):
                             "livestock and fishing). Moves income within each household group only; national totals do not change. "
                             "An approximation (an upper bound on the redistribution).")
         lfs = False
-        if hd.lfs_available():
+        if base != "fies2023":                               # 27 Nov 2026: PSA has no FIES-LFS 2025 member file (fies_base.lfs_refusal)
+            st.caption("LFS link (lost earnings by each worker's industry): only on the FIES 2023 base (settings '0.3 recommended' "
+                       "and '0.2 published'). PSA has released no FIES-LFS 2025 member file.")
+        elif hd.lfs_available():
             lfs = st.toggle("Lost earnings by each worker's industry (LFS link)", key=f"hd_lfs_{key}",
                             help="PSA's FIES-LFS 2023 file (January 2024 LFS round): each family's wages and business income "
                                  "by industry. Families whose workers are in the hardest-hit industries lose more than their "
@@ -104,20 +116,20 @@ def show_household(r: dict, key: str):
             st.caption("LFS link (lost earnings by each worker's industry): needs PSA's FIES-LFS 2023 member file on this "
                        "computer (licensed to whoever downloads it from PSADA; see infinity_gem/paths.py, FIES_LFS_DIR).")
         dec = hd.deciles(g, "psa" if rank.startswith("PSA") else "total_income", ns, lfs)
-        st.markdown("**Loss by decile** (FIES 2023 families and pesos, one year). Price effect = family spending × its group's "
+        st.markdown(f"**Loss by decile** (FIES {yr} families and pesos, one year). Price effect = family spending × its group's "
                     "inflation; lost income = family income × its group's fall in nominal income; both from this one model run.")
         st.dataframe(dec.round(2), width="stretch")
         if lfs:
             st.caption("Labour income by industry in this run (%), applied to each family's earnings: "
                        + "; ".join(f"{k.split(';')[0].split(',')[0]} {v:+.2f}" for k, v in g.attrs["industry_pct"].items()))
         pov = hd.poverty(g, lfs)
-        st.markdown("**Families and persons below the official 2023 lines**")
+        st.markdown(f"**Families and persons below the official {yr} lines**")
         st.dataframe(fmt_table(pov.rename(index=lambda i: i + " (persons)" if "persons" in i else i)), width="stretch")
         fe = hd.food_equivalents(dec)
         st.markdown("**Food equivalents of the monthly loss of an average bottom-30% family**")
         st.dataframe(fe.round(2), width="stretch")
         st.caption("Prices: PSA, Price Situationer of Selected Agricultural Commodities, statistical tables, second phase of "
-                   "September 2026 (national averages; released 30 Sept 2026). The losses are in FIES 2023 pesos, the prices are "
+                   f"September 2026 (national averages; released 30 Sept 2026). The losses are in FIES {yr} pesos, the prices are "
                    "September 2026 prices. "
                    "Not yet in: lost earnings by each worker's industry (LFS link).")
         groups = g[["inflation_pct", "income_pct", "spending_pct", "real_factor"]].rename(index=E.HH_LABEL)
@@ -246,8 +258,12 @@ with st.sidebar:
     GDP = GDP_CHOICES[gdp_label]
     st.divider()
     SETTING = st.radio("Model setting (CGE and over time)", list(E.ST.SIMULATOR_SETTINGS), key="setting",   # 0.4.0 (13 Nov 2026):
-                       captions=[E.ST.DESCRIPTION[s] for s in E.ST.SIMULATOR_SETTINGS],   # the settings the Simulator runs (settings.py)
+                       index=list(E.ST.SIMULATOR_SETTINGS).index(E.ST.SIMULATOR_DEFAULT),   # 27 Nov 2026: starts on SIMULATOR_DEFAULT
+                       captions=[E.setting_caption(s) for s in E.ST.SIMULATOR_SETTINGS],   # the settings the Simulator runs (settings.py)
                        help="0.3.1. '0.2 published' reproduces every result published up to 7 October 2026. "
+                            "'0.4.3 recommended' (27 Nov 2026) is Infinity GEM's current setting: in full on the "
+                            "'Over time' page; on the one-year pages without its short-run price, labour and BSP-rule parts, which "
+                            "exist only over time (the results say so). New poor: FIES 2025 under 0.4.3, FIES 2023 under the others. "
                             "Details: infinity_gem/settings.py and outputs/settings_comparison_*.md.")
     st.divider()
     st.markdown("**Guides**: `docs/guides/02_CGE_GUIDE.md`, `docs/guides/06_GLOSSARY.md`, `docs/STATUS.md`")
@@ -345,7 +361,11 @@ def shock_form(kind: str) -> E.Shocks:
                                                        "f": "a factor (labour by skill, land, capital)", "h+all": "a household group or All",
                                                        "all": "All (economy-wide)"}[v[1]] for k, v in E.LEVERS.items()))
     with st.expander("More shocks (₱ bn of final demand)" if kind == "SAM multiplier" else "Assumptions"):
-        if kind != "SAM multiplier" and SETTING != "0.2 published":
+        if kind != "SAM multiplier" and SETTING in E.INFINITY_GEM_SAM_SETTINGS:     # 27 Nov 2026
+            st.caption("Oil prices (0.4.3 recommended): Infinity GEM's own SAM has refined petroleum, crude and coal as their own accounts. An "
+                       "oil-price change raises refined-petroleum and crude import prices (infinity_gem/oil.py, the SAM's own shares); "
+                       "coal and LNG do not move with it: add a 'World import price' row for coal if your case needs it.")
+        elif kind != "SAM multiplier" and SETTING != "0.2 published":
             st.caption("Oil prices (0.3 recommended): the SAM has refined petroleum as its own commodity, so an oil-price change "
                        "raises refined-petroleum import prices one for one and crude imports inside mining by their PSA 2018 share "
                        "(infinity_gem/oil.py); no assumed petroleum share is needed.")
@@ -359,12 +379,19 @@ def shock_form(kind: str) -> E.Shocks:
     return s
 
 
+def static_043_caption():
+    """27 Nov 2026: on a one-year page under "0.4.3 recommended", say before the run what the setting means there."""
+    if SETTING in E.INFINITY_GEM_SAM_SETTINGS:
+        st.info("**What '0.4.3 recommended' means on this page.** " + E.STATIC_043_NOTE.format(v=E.ST.sam_version(SETTING))
+                + " New poor are counted on FIES 2025 households.", icon="ℹ️")
+
+
 def elasticity_form() -> dict | None:
     """None = the setting's own elasticities (0.3 recommended: the Philippine set by sector)."""
     if SETTING != "0.2 published":
         with st.expander("Elasticities (CGE): the Philippine set by sector, or your own numbers"):
-            st.caption("0.3 recommended uses the sourced Philippine set (GTAP value-added elasticities; Kapuscinski and Warr 1999 "
-                       "for import substitution, where significant): docs/guides/08_PARAMETERS_AND_SOURCES.md.")
+            st.caption("0.3 recommended and 0.4.3 recommended use the sourced Philippine set (GTAP value-added elasticities; "
+                       "Kapuscinski and Warr 1999 for import substitution, where significant): docs/guides/08_PARAMETERS_AND_SOURCES.md.")
             if not st.toggle("Use my own numbers for every sector instead (sensitivity test)", key="el_own"):
                 return None
             e1, e2, e3 = st.columns(3)
@@ -391,7 +418,8 @@ def show_single(r: dict, key: str, inputs: dict):
     s = r["summary"]
     slots = (("Real GDP (%)", "GDP (value added, %)"), ("Real GDP (₱ bn)", "GDP (value added, ₱ bn)"),
              ("Consumer prices, CPI (%)", "Consumer prices, CPI (percentage points)", "Household income (₱ bn)"),
-             ("New poor (persons, FIES 2023 base)", "Job-equivalents (persons)", "Real household consumption (%)"))
+             ("New poor (persons, FIES 2023 base)", "New poor (persons, FIES 2025 base)", "Job-equivalents (persons)",
+              "Real household consumption (%)"))
     heads = [k for k in (next((k for k in grp if k in s), None) for grp in slots) if k]
     cols = st.columns(len(heads))
     for c, k in zip(cols, heads):
@@ -495,6 +523,7 @@ if "rerun" in st.session_state:
 if engine == "Compare all models":
     s = shock_form("compare")
     el = elasticity_form()
+    static_043_caption()
     if st.button("▶ Run all models", type="primary"):
         with st.spinner("Running the models…"):
             st.session_state["cmp"] = (E.compare_all(s, el, 2023, SETTING), s.as_dict(), el, SETTING)
@@ -521,6 +550,7 @@ if engine == "Compare all models":
 elif engine == "CGE":
     s = shock_form("CGE")
     el = elasticity_form()
+    static_043_caption()
     closure = st.radio("Closure (time horizon and how markets adjust)", list(E.CLOSURES), horizontal=False,
                        captions=[E.CLOSURE_TEXT[c] for c in E.CLOSURES])
     if st.button("▶ Run the CGE", type="primary"):
@@ -646,14 +676,36 @@ elif engine == "Over time (dynamic)":
         if r["change (%)"]:
             lev_by_year.setdefault(int(r["year"]), []).append([r["lever"], _items[r["item"]], float(r["change (%)"])])
     h1, h2 = st.columns(2)
-    hybrid = h1.toggle("Short run in shock years (hybrid closure)", value=True,
-                       help="On: years with a shock use the short-run model (jobs can be lost), and the job gap then closes gradually. "
-                            "Off: long-run closure every year (everyone employed), as in Infinity GEM 0.2.")
+    is043 = SETTING in E.INFINITY_GEM_SAM_SETTINGS              # 27 Nov 2026: "0.4.3 recommended" = the 2026 scenarios' engine
+    hybrid = h1.toggle("Short run in shock years (hybrid closure)", value=True, disabled=is043, key=f"dyn_hybrid_{is043}",
+                       help=("Under 0.4.3 recommended the short-run years are 2025-2027, the years the setting was fitted on, and "
+                             "cannot be switched off: its markups, hoarding, consumption rule and BSP rule work there." if is043 else
+                             "On: years with a shock use the short-run model (jobs can be lost), and the job gap then closes gradually. "
+                             "Off: long-run closure every year (everyone employed), as in Infinity GEM 0.2."))
+    if is043:
+        hybrid = True
     pers = h2.slider("Share of the job gap left the next year", 0.0, 0.9, 0.5, 0.1, disabled=not hybrid,
                      help="0.5: half the gap is left after one year, an eighth after three. An assumption until  "
-                          "(labour-market evidence) is done.")
+                          "(labour-market evidence) is done." + (" 0.4.3 was fitted with 0.5." if is043 else ""))
     pc, ib = "off", False
-    if SETTING == "0.2 published":
+    if is043:
+        k1, k2 = st.columns(2)
+        pc = k1.radio("Productivity value of public infrastructure", ["off", "low", "high"], horizontal=True, key="dyn_pc_043",
+                      index=1, captions=["Lower bound", "φ 0.083, public capital 0.397 × GDP (the 2026 scenarios')",
+                                         "φ 0.122, public capital 0.296 × GDP"],
+                      help="φ: output elasticity of public capital, Bom and Ligthart (2014) meta-analysis (short and long run). "
+                           "Public capital / GDP: IMF Investment and Capital Stock Dataset, 2019. Report low and high as a range. "
+                           "Under 0.4.3 public construction is counted once (in public capital, not also in the general stock).")
+        k2.caption("Baseline: DBCC growth (the documented baseline 0.4.3 was fitted on). PSA's industry baseline is not offered under "
+                   "0.4.3 (not fitted on it): choose '0.3 recommended' for it.")
+        st.info("**What '0.4.3 recommended' means on this page:** the 2026 scenarios' model in full (scenarios/combined_revised.py) on Infinity GEM's own "
+                f"SAM v{E.ST.sam_version(SETTING)}: in 2025-2027 prices keep their margins and fall slowly, firms keep part of their "
+                "workers, wages move with employment, part of spending follows current income, only part of the world oil price and "
+                "of the peso reaches prices within the year, exports respond less, crops keep their land; and the BSP's policy rule "
+                "reacts in every year. A shock in 2028-2030 is solved with the long-run closure. The 2026 scenarios' own policies (2026-27 rice "
+                "tariff, 2027 aid cut) are not in the background here. The first run takes up to a minute to calibrate, and each "
+                "run 2-6 minutes (the BSP rule is solved over the whole path, usually in 4-6 rounds).", icon="ℹ️")
+    elif SETTING == "0.2 published":
         st.caption("Public-capital channel (lost roads lowering productivity) and the documented baseline: switch the model setting "
                    "in the sidebar to '0.3 recommended'. Long-run infrastructure effects shown here are lower bounds.")
     else:
@@ -670,7 +722,7 @@ elif engine == "Over time (dynamic)":
         st.caption("0.3 recommended: the first run calibrates the baseline with every upgrade on (a few minutes).")
     if st.button("▶ Run the dynamic model", type="primary"):
         d = {int(r["year"]): float(r["construction change (₱ bn)"]) for _, r in ed.dropna().iterrows()}
-        with st.spinner("Solving 2023-2030…"):
+        with st.spinner("Solving 2023-2030…" + (" (0.4.3: several minutes, the BSP rule is solved over the whole path)" if is043 else "")):
             st.session_state["dyn"] = (E.run_dynamic(d, GDP, hybrid, pers, SETTING, pc, ib, lev_by_year),
                                        {"construction_by_year": d, "gdp_bn": GDP, "hybrid": hybrid, "persistence": pers,
                                         "setting": SETTING, "public_capital": pc, "industry_baseline": ib,

@@ -119,15 +119,20 @@ def sam_tag() -> str:
     return {"ifpri": "", "own": "_ownv10", "own-0.5": "_own"}[SCENARIO_SAM]
 
 
-def out_tag() -> str:
+def out_tag(fies_base: str | None = None) -> str:
     """Suffix for output files of the 2026 scenario scripts: the SAM tag, "_set04" under the setting "0.4 recommended" (13 Nov 2026), plus any
-    INFINITY_GEM_SCENARIO_ENGINE settings (e.g. "_hoarding0.85")."""
+    INFINITY_GEM_SCENARIO_ENGINE settings (e.g. "_hoarding0.85").
+    fies_base (27 Nov 2026): the FIES base of THIS output's new poor, for a script whose base is not FIES_BASE: the test shock
+    (scenarios/my_test_shock.py) counts its new poor on its setting's base (app/engines.fies_base_of: FIES 2023 under "0.2 published"
+    and "0.3 recommended", FIES 2025 under "0.4.3 recommended"). None = FIES_BASE, the 2026 scenario scripts' base (their names as before)."""
+    if fies_base is not None and fies_base not in _fies_base.LABEL:
+        raise ValueError(f"fies_base must be one of {sorted(_fies_base.LABEL)} or None, not {fies_base!r}")
     fmt = lambda v: f"{v:g}" if isinstance(v, (int, float)) else str(v)
     st = {"0.4 recommended": "_set04", "0.4.1 recommended": "_set041", "0.4.2 candidate": "_set042c",
           "0.4.3 recommended": "_set043"}.get(SETTING, "")   # 0.4.0 (13 Nov 2026): 0.4 outputs never
     #                                        overwrite 0.3 ones; "_set041" (13 Nov 2026): nor 0.4's;
     #                                        "_set043" (0.4.3, 21 Nov 2026, the default)
-    fb = "_fies25" if FIES_BASE == "fies2025" else ""          # 18 Nov 2026: new poor on the FIES 2025 base (the default)
+    fb = "_fies25" if (fies_base or FIES_BASE) == "fies2025" else ""   # 18 Nov 2026: new poor on the FIES 2025 base (the default)
     sam = sam_tag()
     if SCENARIO_SAM == "own" and _settings.sam_version(SETTING) == "1.1":   # 0.4.3 (21 Nov 2026): outputs on Infinity GEM SAM v1.1 say so (the
         sam = "_ownv11"                                                # input globs of sam_tag(), e.g. the wage-curve file, keep v1.0's)
@@ -145,8 +150,10 @@ def calibration_file() -> Path:
 
 
 class Report:
-    def __init__(self, title: str, slug: str):
-        self.title, self.slug = title, slug
+    def __init__(self, title: str, slug: str, fies_base: str | None = None):
+        # fies_base (27 Nov 2026): the FIES base of this report's new poor when it is not FIES_BASE (the test shock: its setting's
+        # base); the report's name then says that base (out_tag). None = FIES_BASE, as for every 2026 scenario script (unchanged).
+        self.title, self.slug, self.fies_base = title, slug, fies_base
         self.lines = [f"# {title}", "", f"Generated {dt.datetime.now():%Y-%m-%d %H:%M} by `scenarios/{slug}.py` (Infinity GEM).",
                       "Model results, not forecasts: read them with the assumptions listed. Validation status: run "
                       "`checks/run_all_checks.py` first; do not use results if any check fails.", ""]
@@ -161,7 +168,7 @@ class Report:
         self.lines += [df.to_markdown(floatfmt=floatfmt), ""]
 
     def save(self):
-        out = paths.output_dir() / f"{self.slug}_{dt.date.today():%Y%m%d}{out_tag()}.md"   # 0.3.2: own folder if read-only; 0.3.10: SAM tag
+        out = paths.output_dir() / f"{self.slug}_{dt.date.today():%Y%m%d}{out_tag(self.fies_base)}.md"   # 0.3.2: own folder if read-only; 0.3.10: SAM tag
         out.write_text("\n".join(self.lines), encoding="utf-8")
         print(f"Report saved: {out}")
         try:                     # tells "Run a scenario.bat" which report to open

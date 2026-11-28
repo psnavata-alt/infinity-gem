@@ -83,9 +83,11 @@ from infinity_gem.decompose import shapley                                      
 from infinity_gem.dynamic import DynamicCGE, PUBLIC_CAPITAL_DEFAULTS                # noqa: E402
 from infinity_gem.microlink import MicroLink                                        # noqa: E402
 from infinity_gem.oil import cge_oil_shock, coal_lng_shock, is_own_sam_v10, fertilizer_cost_shares, fertilizer_cost_shock   # noqa: E402
+from infinity_gem.oil import sam_family                                             # noqa: E402  (26 Nov 2026: check OSF1)
 from infinity_gem.settings import BSP_RULE_REFERENCE, cge_model, dynamic_kwargs, short_run_closure      # noqa: E402
 from infinity_gem.settings import OPTION_C, OPTION_C_SETTINGS     # noqa: E402  (13 Nov 2026: 0.4.1)
 from infinity_gem.settings import pw_vintage                      # noqa: E402  (0.4.3, 21 Nov 2026: each setting's public-works shock vintage)
+from infinity_gem import equipment_confidence as EQC              # noqa: E402  (25 Nov 2026: opt-in INFINITY_GEM_EQUIP_CHANNEL; unset = off)
 from _common import SETTING                                                     # noqa: E402  (0.4.0: INFINITY_GEM_SETTING, else DEFAULT)
 import shock_paths as SP                                                        # noqa: E402
 import elnino_to_cge as EN                                                      # noqa: E402
@@ -224,6 +226,12 @@ class Runs:
         self.fshares = fertilizer_cost_shares()
         self.ml = MicroLink(self.d.ms, base=self.fies_base)      # 18 Nov 2026: the base named, never a silent default
         self.cache = {}
+        # 25 Nov 2026 (OPT-IN, check EQC1): the measured 2026 confidence channel on equipment investment
+        # (infinity_gem/equipment_confidence.py), on paths with all four shocks only; INFINITY_GEM_EQUIP_CHANNEL unset = None = as before
+        self.equipment_channel = EQC.from_env()
+        # 26 Nov 2026 (check OSF1): which oil shares this run's SAM gets (the v1.0 family by name or by its fuel
+        # cells, else PSA 2018; an Infinity GEM SAM not recognised is warned): recorded here and printed in main()'s report. Changes no number.
+        self.oil_sam_family = sam_family(m)
 
     def pieces(self, oil_nc="central", oil_fc="EIA", pw="2026 central", oni="central", pw2027="2027 NEP x 2025 rate (central)"):
         m = self.m
@@ -266,6 +274,9 @@ class Runs:
                 return ref                           # zero in every year and the path is the one without the rule, exactly
         for f in S:
             for t, sp in piece[f].items():
+                sh[t] = merge(sh.get(t, {}), sp)
+        if getattr(self, "equipment_channel", None) is not None and set(SHOCKS) <= set(S):   # 25 Nov 2026 (EQC1): opt-in
+            for t, sp in EQC.shocks(m, self.equipment_channel).items():                       # the historical path only
                 sh[t] = merge(sh.get(t, {}), sp)
         if "A" in measures:
             sh[2026] = merge(sh[2026], aid(AID_2026, 2026, B30 if "*" in measures else None))
@@ -494,6 +505,7 @@ def main():
     # ---- report
     oil, food, pw = inputs["oil"], inputs["food"], inputs["public works"]
     rep.p(f"Jobs: wage curve beta {BETA['central']:.3f} (scenarios/calibrate_wage_curve.py). Aid: 4Ps incidence (PIDS DP 2024-27).")
+    rep.p(f"Oil shares ({R.oil_sam_family['sam']}): {R.oil_sam_family['shares']} (infinity_gem/oil.sam_family; 26 Nov 2026).")
     rep.h("1. Shock sizes (from data and published forecasts)")
     rep.p(f"Oil, % against the DBCC's pre-conflict Dubai assumption (US$65, 9 Dec 2025); actual weekly prices to {oil.attrs['latest']}, "
           "then the EIA Short-Term Energy Outlook (1 Oct 2026) to end-2027, then the DBCC's July 2026 path (US$70).")

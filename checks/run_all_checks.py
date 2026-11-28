@@ -420,6 +420,81 @@ Checks
       R42 and the published runs reproduce by name); dynamic_kwargs = the candidate's except the SAM; public_works() = the Q3 vintage of the research script to the bit; the INFINITY_GEM_SAM_VERSION, INFINITY_GEM_PW_VINTAGE and INFINITY_GEM_SETTING switches; the 0.4.3 central case equals
       checks/reference_043_central.json (FIES 2023) and checks/reference_043F_central.json (FIES 2025, the default base) at 1e-9 and
       the comparison's run B at 1e-6. The suite pins INFINITY_GEM_SAM_VERSION=1.0 and INFINITY_GEM_PW_VINTAGE=oct14 for every other check (top of this file).
+  GDP186 (0.4.3, 25 Nov 2026; opt-in by name, data and
+      scoring only) The 2026 GDP growth target by name (checks/test_gdp_target_row186.py, 6 tests; scenarios/row83_gdp_target_q3_2026.py;
+      its refit reads INFINITY_GEM_GDP_TARGET): the default 'growth24oct' = the target of record -2.0824 to the bit; growthq3_gdp
+      -2.526 (PSA's Q3 2026 release), _last -2.798, _norebound -3.048; the eight saved 21 Nov points re-score to the bit on the
+      default and as a rescore file on growthq3_gdp; its hook is inert when unset and refuses an unknown name.
+      G7-G8 (25 Nov 2026; 8 tests): growthfy2026_nowcast -2.935 (Q4 2026 nowcast, scenarios/row186_q4_nowcast_2026.py),
+      _low/_high -3.162/-2.707, _elecadj -2.761; same basis as growthq3_gdp; the short-run re-fit reads it by name. G7 fails on purpose once
+      PSA's Q4 2026 release is on disk (replace the nowcast with PSA's figure).
+  BM1 (0.4.3, 25 Nov 2026) Benchmark replication on the
+      DEFAULT model (checks/test_standard_cge.py --only BM, 3 tests; the file removes the suite's SAM pin, as R43): on Infinity GEM SAM v1.1 and
+      v1.0, long run, savings and short-run closures of the 0.4.3 static CGE: residuals at the benchmark < 1e-9, the solve returns the
+      benchmark point, every benchmark price 1, the rebuilt SAM = the SAM (1e-6 ₱ bn), GDP both ways = the SAM's own GDP from its cells
+      (1e-10); the 0.4.3 dynamic engine (the 2026 scenarios': public capital low, land fixed, short-run years 2025-2027, BSP rule on): the
+      baseline on the growth path and a zero shock in the short-run years = the baseline in every year (1e-9), rate gap 0. C1-C2, C8,
+      S2, Y1, S13 test the same on IFPRI's SAMs and the 0.2/0.3 engines.
+  WL1 (0.4.3, 25 Nov 2026) Walras's law and accounting closure after a shock (test_standard_cge.py --only WL, 4
+      tests): Infinity GEM SAM v1.1 (oil +30%, rice +20%, construction -10%; and remittances -10%, foreign saving -20%, transfers +10%) and v1.0,
+      three closures: Walras slack, saving = investment recomputed from incomes, current account, GDP expenditure = income (1e-9), and
+      EVERY account of the rebuilt SAM balances, s-i and row included (foreign saving at its solved value; cge.rebuild_sam books the
+      benchmark's, which the Keynesian closure moves, the reason the option checks leave s-i and row out); a tampered cell caught; the
+      0.4.3 dynamic shocked path with the BSP rule: the same identities in every year. C4-C5 test slack and GDP on IFPRI's SAMs.
+  HG1 (0.4.3, 25 Nov 2026) Price homogeneity, the numeraire x 1.1 (test_standard_cge.py --only HG, 4 tests): the project
+      SAM v1.1 and v1.0, three closures, benchmark and shock: the scaled model's residuals at the scaled solution < 1e-9; a cold solve
+      gives every quantity unchanged and every price, nominal income, tax and saving and the rebuilt SAM x 1.1 (1e-9); tamper: the peso
+      x 1.1 with the peso wages not scaled moves real output; the 0.4.3 dynamic engine: the baseline at the numeraire x 1.1 in every
+      year and the shocked path on it (prices x 1.1, quantities unchanged, 1e-8), with the BSP rule OFF and ON (the rule reads its gaps
+      against the baseline, so scaling both leaves its rate path unchanged; a rule on a price level would break this by design). C3
+      tests the static case on IFPRI's SAM (QA and PQ only).
+  EQC1 (0.4.3, 25 Nov 2026)
+      The opt-in equipment confidence channel (checks/test_equipment_confidence.py, 4 tests; infinity_gem/equipment_confidence.py,
+      INFINITY_GEM_EQUIP_CHANNEL, default off): T1 the pinned elasticity, its s.e. and the 2026/2027 BES gaps = a fresh estimate from the data
+      on disk (1e-12); T2 the module (unset = None, unknown name refused, the factors, only cmach, cmetl, coman); T3 inert when off
+      (the same shocks to the bit as the code before the change), on = only the four-shock path's equipment qinv_scale; T4 R0 in a
+      fresh process. Runs in a process WITHOUT the suite's INFINITY_GEM_* pins, as its author ran it (the file sets INFINITY_GEM_SAM_VERSION=1.1 and
+      INFINITY_GEM_SCENARIO_SAM=own itself; T4 strips them again for R0).
+  JRC1 (0.4.3, 26 Nov 2026) The joint re-fit
+      candidate (checks/test_joint_refit_candidate_row186.py full, 4 tests; RESEARCH CANDIDATE, not the default): J1 the point file
+      outputs/refit_joint_H21_candidate_26Nov2026.json has the eval-11 keys, the held keys unchanged, lam in the DSGE band; J2 the
+      reference names the accelerator 'acc' (a 1.323) and the equipment channel off; J3 no default reaches it (settings.DEFAULT,
+      EVAL11_JSON, no file in infinity_gem/ or app/ names it); J4 a fresh run (about 25 minutes) = the reference's 9 main results
+      (1e-9). Runs in a process WITHOUT the suite's INFINITY_GEM_* pins (the candidate is on SAM v1.1, the 0.4.3 default), as its author ran it.
+  OSF1 (0.4.3, 26 Nov 2026; a FIX, no default result changes) The oil shock's SAM family by
+      the SAM's CONTENTS (checks/test_oil_sam_family.py, 5 tests; infinity_gem/oil.py sam_family, notes at FAMILY_TOL): O1 v1.0 and v1.1
+      by name and renamed copies by contents (a CGE on the renamed v1.1 gets the file's own crude share, = v1.1's to the bit; the
+      coal and LNG test of combined_revised is the same function); O2 a research v1.2 candidate and its one-change files by contents;
+      O3 IFPRI's, the PSA-consistent and the updated SAMs keep PSA 2018 shares unwarned, the project's v0.9 and v0.7 and a tampered copy
+      are refused AND warned and logged, every SAM file in data/ gets the old name test's decision; O4 the 0.4.3 default central case
+      = checks/reference_043F_central.json EXACTLY (largest absolute difference 0.0); O5 R0 in a fresh process. Runs WITHOUT the
+      suite's INFINITY_GEM_* pins (O4 is the default case, as R43 T4).
+  BSP2 (0.4.3, 26 Nov 2026; OPT-IN, no engine,
+      setting or default changes) PAMPh's own BSP rule (BSP WPS 2020-12, eq. (9) p. 13, Annex 3 p. 30: inertia 0.70, inflation
+      deviation 1.50, output gap 0.50; monetary.rule('pamph_annex3'), check MP2) on the 0.4.3 DEFAULT central case
+      (checks/test_bsp_rule_043.py, 3 tests): B1 the in-process switch of the setting's rule name (that file only) is inert for
+      'pamph' (bytes), changes exactly 'monetary' for 'pamph_annex3', and restores the setting; every setting names 'pamph'; B2 the
+      0.4.3 central case with PAMPh's rule (fresh process without the suite's pins, FIES 2025, one BLAS thread) =
+      checks/reference_043F_bsp_annex3.json EXACTLY (0.0), the rule converged; B3 = a saved run of 21 Nov 2026 (the same model through the re-fit's evaluation; not in this release) within 1e-6. Side run of the three rules: test_bsp_rule_043.py --side-run.
+  CT3 (0.4.3, 26 Nov 2026; OPT-IN, no engine change) the carbon tax of
+      DynamicCGE(carbon=...) on the DEFAULT setting '0.4.3 recommended' (markup pricing, the BSP rule; checks/test_dynamic_carbon_043.py,
+      3 tests): C1 carbon on with no tax = off to the bit (0.0) on the baseline and on MP1's construction cut, the rule's table
+      included; C2 a TEST-INPUT tax (PHP 471.4/tCO2, Castillo et al. 2018 p. 27) in 2026-2028: every year solves, the rule converges,
+      CO2 falls, revenue identity 1e-9, zero revenue elsewhere, 2026 CPI up and GDP down; C3 the intensities fit SAM v1.1 (2023 CO2
+      within 1% of the 150.8 Mt on SAM v1.0, check CT1). Runs without the suite's SAM and vintage pins, one BLAS thread.
+  A3  (0.4.4, Fri 27 Nov 2026; the Simulator's starting choice since version 0.4.4, Sat 28 Nov
+      2026) "0.4.3 recommended" in the
+      Simulator and the test shock (checks/test_simulator_043.py, 9 tests): T1 the settings offered, the starting setting
+      (settings.SIMULATOR_DEFAULT, "0.4.3 recommended" since 28 Nov 2026; was "0.3 recommended"), the engines' code defaults ("0.2 published", R0), the short-run years, Infinity GEM's own SAM
+      GDP and the FIES bases, the over-time refusals; T2 the over-time engine = combined_revised.Runs' (every assumption, the baseline,
+      ==; the 2026 scenarios' engine in another process); T3 the Simulator's public-works shocks = the 2026 scenarios' piece (1e-12); T4 its path = the 2026 scenarios' engine's path without their policies (1e-9), the rule converged; T5 the 2026 scenarios' engine with its policies = the reference multiplier
+      of reference_043F/043_central.json (1e-9), and the policies' effect on the Simulator's multiplier within 0.01; T6 0.3 and 0.2
+      EXACTLY as the engines before the change (frozen copy checks/reference_engines_pre_sim043.py, SHA-256 checked); T7 the one-year
+      0.4.3 page = the model built by hand, new poor on FIES 2025, and NaN with a note when that file is absent; T8 the page
+      (streamlit AppTest): the three settings, compare all, CGE (household detail on FIES 2025) and over time under 0.4.3; T9 (27 Nov
+      2026, a fix) the test shock's report name ("_fies25" or not) and the base it names follow its own run's FIES base
+      (FIES 2023 under 0.2 and 0.3, FIES 2025 under 0.4.3), not the 2026 scenario scripts' FIES_BASE; the 2026 scenario scripts' names unchanged.
+      Runs without the suite's SAM and vintage pins, one BLAS thread; about 20-30 minutes.
 """
 from __future__ import annotations
 
@@ -540,6 +615,48 @@ _UNDISTRIBUTED = {
                     "release; docs/STATUS.md)"),
     "REGIONAL-0B": ([lambda: ROOT / "research" / "regional" / "phase0b.py", lambda: ROOT / "checks" / "test_regional_phase0b.py"],
                     "the regional research code (phase 0b) and its test (not in this release)"),
+    # 26 Nov 2026 (for the next public release): the standalone tests of the checks added after 0.4.3 that read files not in this
+    # release (each check reports NOT RUN without them; the test file itself is the first file named)
+    "GDP-TARGET": ([lambda: ROOT / "checks" / "test_gdp_target_row186.py",
+                    lambda: ROOT / "scenarios" / "row83_gdp_target_q3_2026.py"],
+                   "the standalone test of the opt-in 2026 GDP growth target by name, its scenario script and the saved target "
+                   "and re-fit results it compares with (research of 25 Nov 2026; not in this release)"),
+    "EQUIP-TESTS": ([lambda: ROOT / "checks" / "test_equipment_confidence.py",
+                     lambda: ROOT / "preshock" / "equipment_confidence_estimate.py"],
+                    "the standalone test of the opt-in equipment confidence channel and the estimation script it re-runs (it "
+                    "reads values typed from the BSP's Business Expectations Survey reports through a research script that is "
+                    "not in this release)"),
+    "JOINT-REFIT": ([lambda: ROOT / "checks" / "test_joint_refit_candidate_row186.py"],
+                    "the standalone test of a joint re-fit candidate (research of 26 Nov 2026, not a default) and the saved "
+                    "re-fit point, reference file and research driver it reads (not in this release)"),
+    "OIL-FAMILY": ([lambda: ROOT / "checks" / "test_oil_sam_family.py",
+                    lambda: ROOT / "checks" / "reference_043F_central.json"],
+                   "the standalone test of the oil shock's SAM-family test by contents: it reads a research SAM candidate and "
+                   "the central case's reference results (checks/reference_043F_central.json), which are not in this release"),
+    # 27 Nov 2026 (for the next public release): BSP2, PAMPh's own BSP rule on the default central case (its test reads the
+    # rule's coefficients from research/qpm/, which is not in this release, the case's reference results, with poverty counts,
+    # as R43's, and a saved earlier run in outputs/); CT3, the carbon tax on the default setting (it reads the GTAP-based
+    # intensity table, as CT1 and CT2). The test file itself is the first file named.
+    "BSP-RULE-043": ([lambda: ROOT / "checks" / "test_bsp_rule_043.py",
+                      lambda: ROOT / "checks" / "reference_043F_bsp_annex3.json",
+                      lambda: ROOT / "research" / "qpm" / "qpm_ph.py"],
+                     "the standalone test of PAMPh's own BSP rule on the default central case, its reference results (they "
+                     "hold the case's poverty counts, as R43's), the research code that holds the rule's coefficients "
+                     "(research/qpm/) and a saved development run it compares with (not in this release; docs/STATUS.md)"),
+    "CARBON-043": ([lambda: ROOT / "checks" / "test_dynamic_carbon_043.py"],
+                   "the standalone test of the carbon tax on the default setting (not in this release: it needs the carbon "
+                   "intensity table, above)"),
+    # 27 Nov 2026 (for the next public release): A3, the default setting as a choice in the Simulator. Its test compares the
+    # Simulator's over-time engine with the central case's reference results (they hold poverty counts, as R43's), compares the
+    # older settings with a frozen copy of the engines from before the change, and counts new poor on both FIES bases. The test
+    # file itself is the first file named.
+    "SIM-043": ([lambda: ROOT / "checks" / "test_simulator_043.py",
+                 lambda: ROOT / "checks" / "reference_engines_pre_sim043.py",
+                 lambda: ROOT / "checks" / "reference_043F_central.json",
+                 lambda: ROOT / "checks" / "reference_043_central.json"],
+                "the standalone test of the default setting as a choice in the Simulator, its frozen copy of the earlier "
+                "engines and the central case's reference results it compares with (they hold the case's poverty counts, as "
+                "R43's; not in this release; docs/STATUS.md)"),
 }
 _NEEDS = {"P1": ["FIES"], "V1": ["MACRO-Q"], "I1": ["IO80"], "I2": ["IO80", "LFS-IND"], "A1": ["FIES"],
           "I3": ["IO80"], "I4": ["IO80"], "I5": ["IO80", "IO16", "LFS-IND"], "S1": ["IO240"], "H2": ["FIES", "REF-H2"],
@@ -563,7 +680,19 @@ _NEEDS = {"P1": ["FIES"], "V1": ["MACRO-Q"], "I1": ["IO80"], "I2": ["IO80", "LFS
           # table; DB1 and GF2 the Treasury's and the BSP's workbooks; RGB the regional research and the FIES microdata
           "R43": ["FIES", "CENTRAL-TESTS"], "S14": ["FIES", "FIES-LFS", "IO240", "ELEC-FUEL", "SAM-TESTS"],
           "INV1": ["RUN-OUTPUTS"], "PW1": ["RUN-OUTPUTS"], "VT1": ["RUN-OUTPUTS"], "MP2": ["RUN-OUTPUTS"],
-          "CT1": ["CARBON"], "CT2": ["CARBON"], "DB1": ["BTR"], "GF2": ["BTR", "BTR-BSP-GF2"], "RGB": ["FIES", "REGIONAL-0B"]}
+          "CT1": ["CARBON"], "CT2": ["CARBON"], "DB1": ["BTR"], "GF2": ["BTR", "BTR-BSP-GF2"], "RGB": ["FIES", "REGIONAL-0B"],
+          # 26 Nov 2026 (for the next public release): GDP186 (the opt-in 2026 GDP growth target), EQC1 (the opt-in equipment
+          # confidence channel), JRC1 (a joint re-fit candidate) and OSF1 (the oil shock's SAM family by contents) run standalone
+          # tests that read research files and saved development results not in this release (OSF1 also the central case's
+          # reference results, as R43; its O4 needs the FIES microdata)
+          "GDP186": ["GDP-TARGET"], "EQC1": ["EQUIP-TESTS"], "JRC1": ["JOINT-REFIT"], "OSF1": ["FIES", "OIL-FAMILY"],
+          # 27 Nov 2026 (for the next public release): BSP2 (PAMPh's own BSP rule on the default central case: the FIES
+          # microdata, the FIES 2025 base, the rule's research code and the reference results) and CT3 (the carbon tax on the default setting: the
+          # GTAP-based intensity table, as CT1 and CT2)
+          "BSP2": ["FIES", "FIES25", "BSP-RULE-043"], "CT3": ["CARBON", "CARBON-043"],
+          # 27 Nov 2026 (for the next public release): A3 (the default setting as a choice in the Simulator: the FIES microdata,
+          # the FIES 2025 base, its standalone test, the frozen engine copy and the central case's reference results)
+          "A3": ["FIES", "FIES25", "SIM-043"]}
 
 
 def _missing_inputs(code):
@@ -4005,7 +4134,104 @@ def r43():
     return _standalone("test_043_reference.py", 4, 9000)     # the test removes the suite's SAM and vintage pins in its own process
 
 
-EXTRA = [i3, i4, c8, y2, y3, v2, v3, e1, y4, y5, l1, h1, s1, v4, i5, v5, s2, h2, h3, a2, w1, v6, v7, m2, d3, w2, x1, ml1, lp1, sh1, cr1, s3, y6, pk1, sr1, wc1, ex1, vd1, ic1, ps1, s4, lg1, e2, x2, s5, s6, ml2, pc1, hd1, x3, en1, en2, st1, ir1, vn1, mp1, mk1, cs1, er1, mg1, sl1, ec1, s7, sd1, op1, s10, s11, s12, s13, ts1, ol1, rb1, r4, r41, ef1, mt1, mc1, acc1, cet1, is1, erp1, r42, fb1, rg1, rgb, r41f, inv1, gf1, db1, ev1, ct1, gf2, pw1, dm1, vt1, mp2, ct2, s14, r43]    # checks added in 0.3 (R43: 0.4.3, 21 Nov 2026, the 0.4.3 default on SAM v1.1 and the Q3 2026 public-works shock; S14: 0.4.3, 21 Nov 2026, the opt-in Infinity GEM SAM v1.1 (rice tariff fix) and the rice-tariff guard; MP2, CT2: 0.4.3, 21 Nov 2026, the opt-in PAMPh Annex 3 BSP rule and the carbon tax in the dynamic model; PW1, DM1, VT1: 0.4.3, 21 Nov 2026, all opt-in; GF2: 0.4.3, 21 Nov 2026, the opt-in gfin in the dynamic model, debt by scenario and foreign flows by institution; CT1: 0.4.3, 21 Nov 2026, the opt-in electricity vs fuels bundle and carbon tax; EV1: 0.4.3, 21 Nov 2026, the opt-in equivalent variation; INV1: 0.4.3, 18 Nov 2026, the opt-in investment target refreshed and netted; R41F: 0.4.2, 18 Nov 2026, FIES 2025 the default base; RG1: 0.4.2, 18 Nov 2026, regional Phase 0, opt-in research; FB1: 0.4.2, 18 Nov 2026, the opt-in FIES 2025 base;R42: 0.4.2, 15 Nov 2026, overnight, the opt-in "0.4.2 candidate" setting; CET1, IS1, ERP1: 0.4.2, 14-15 Nov 2026, its three open items, all opt-in; ACC1: 0.4.2, 14 Nov 2026, the opt-in private-investment accelerator; R41: 0.4.1, 13 Nov 2026, the 0.4.1 default; MT1, MC1: 0.4.1, 13 Nov 2026, the 0.4 misses; R4, EF1: 0.4.0, 13 Nov 2026, the 0.4 default switch; OL1: 12 Nov 2026, public oil data; S13, TS1: put in the run list 11 Nov 2026; S13 was defined on 6 Nov but not listed, TS1 was standalone; S12: 0.3.13, 24 Oct 2026, Infinity GEM SAM v0.9, customs-anchored coal and fuel account; S11: 0.3.13, 24 Oct 2026, Infinity GEM SAM v0.7b, v0.7 without the coal double count; S10: 0.3.13, 24 Oct 2026, Infinity GEM SAM v0.7, coal split from mining; OP1: 0.3.13, 23 Oct 2026, a within-year share of the world oil price reaching domestic prices; EC1: 0.3.13, 23 Oct 2026, an employment cap that settles; SL1: 0.3.13, 23 Oct 2026, slack at the start of short-run years; S7, SD1: 0.3.13, 23 Oct 2026; MG1: 0.3.13, P6, a markup pass-through that depends on the output gap; ER1: 0.3.13, P2(b), incomplete pass-through of the peso to import prices; CS1: 0.3.13, the short-run consumption rule; MK1: 0.3.13; MP1: 0.3.12; VN1: 0.3.12; IR1: 0.3.11; ST1: 0.3.11, sectoral stickiness; EN1, EN2: 0.3.11; HD1, X3: 0.3.11; S5, S6, ML2: 0.3.9; E2, X2: 0.3.9; LG1: 0.3.9; IC1, PS1, S4: 0.3.8; S3, Y6, PK1, SR1, WC1, EX1, VD1: 0.3.7; CR1: 0.3.6; ML1, LP1, SH1: 0.3.5; V4, I5, V5, S2, H2, H3: 0.3.1; W1: 0.3.2; D3: 0.3.3; W2: 0.3.4)
+@check("GDP186", "the 2026 GDP growth target by name (0.4.3, 25 Nov 2026; opt-in by name, "
+                 "data and scoring only; scenarios/row83_gdp_target_q3_2026.py): default = the record -2.0824 to the bit; "
+                 "growthq3_gdp -2.526; saved points re-score to the bit; its hook inert when unset")
+def gdp186():
+    return _standalone("test_gdp_target_row186.py", 8, 1800)   # G7-G8: 25 Nov 2026, the Q4 2026 nowcast targets
+
+
+def _standalone_part(name, part, n_tests, timeout):
+    """0.4.3 (25 Nov 2026): _standalone for one part of a test file (--only part), in its own process."""
+    import os
+    import subprocess
+    p = subprocess.run([sys.executable, "-I", "-X", "utf8", str(ROOT / "checks" / name), "--only", part], capture_output=True,
+                       text=True, encoding="utf-8", errors="replace", cwd=str(ROOT), timeout=timeout,
+                       env={**os.environ, "PYTHONIOENCODING": "utf-8"})
+    res = [l for l in p.stdout.splitlines() if l.startswith(("[PASS]", "[FAIL]"))]
+    ok = p.returncode == 0 and len(res) == n_tests and all(l.startswith("[PASS]") for l in res)
+    tail = [l for l in (p.stdout + p.stderr).splitlines() if l.strip()][-1:] if not res else []
+    return ok, (f"{sum(l.startswith('[PASS]') for l in res)} of {n_tests} pass; " + "; ".join(l[:160] for l in res)
+                + (f"; {tail[0][:160]}" if tail else ""))
+
+
+@check("BM1", "benchmark replication on the default model (0.4.3, 25 Nov 2026): Infinity GEM SAM v1.1 and v1.0, three "
+              "closures: residuals, the benchmark point, prices 1, the SAM and its GDP reproduced; the 0.4.3 dynamic zero shock = baseline")
+def bm1():
+    return _standalone_part("test_standard_cge.py", "BM", 3, 5400)
+
+
+@check("WL1", "Walras's law and accounting closure after a shock (0.4.3, 25 Nov 2026): slack, saving = investment, "
+              "current account, GDP identity and every rebuilt SAM account (s-i and row included); the 0.4.3 dynamic path every year")
+def wl1():
+    return _standalone_part("test_standard_cge.py", "WL", 4, 5400)
+
+
+@check("HG1", "price homogeneity, the numeraire x 1.1 (0.4.3, 25 Nov 2026): Infinity GEM SAM v1.1 and v1.0, three closures "
+              "(quantities unchanged, prices and nominal values x 1.1); the 0.4.3 dynamic path with the BSP rule off and on")
+def hg1():
+    return _standalone_part("test_standard_cge.py", "HG", 4, 7200)
+
+
+def _standalone_unpinned(name, args, prefix, n_tests, timeout):
+    """0.4.3 (26 Nov 2026): run a standalone test file in its own process WITHOUT the suite's
+    INFINITY_GEM_* pins (as its author ran it), for test files that print '<code>: PASS' / '<code>: FAIL' (EQC1's T1-T4, JRC1's J1-J4)
+    instead of '[PASS]' / '[FAIL]'. The test file itself is unchanged."""
+    import os
+    import subprocess
+    env = {k: v for k, v in os.environ.items() if not k.startswith("INFINITY_GEM_")}
+    env["PYTHONIOENCODING"] = "utf-8"
+    p = subprocess.run([sys.executable, "-I", "-X", "utf8", str(ROOT / "checks" / name), *args], capture_output=True, text=True,
+                       encoding="utf-8", errors="replace", cwd=str(ROOT), timeout=timeout, env=env)
+    res = [l for l in p.stdout.splitlines() if re.match(rf"^{prefix}\d+(?: \([^)]*\))?: (PASS|FAIL)\b", l)]
+    passed = [l for l in res if re.match(rf"^{prefix}\d+(?: \([^)]*\))?: PASS\b", l)]
+    ok = p.returncode == 0 and len(res) == n_tests and len(passed) == n_tests
+    tail = [l for l in (p.stdout + p.stderr).splitlines() if l.strip()][-1:] if not res else []
+    return ok, (f"{len(passed)} of {n_tests} pass; " + "; ".join(l[:160] for l in res) + (f"; {tail[0][:160]}" if tail else ""))
+
+
+@check("EQC1", "the opt-in equipment confidence channel (0.4.3, 25 Nov 2026; INFINITY_GEM_EQUIP_CHANNEL, default "
+               "off): the pinned elasticity = a fresh estimate; the module; inert when off (same shocks to the bit); R0")
+def eqc1():
+    return _standalone_unpinned("test_equipment_confidence.py", [], "T", 4, 5400)
+
+
+@check("JRC1", "the joint re-fit candidate (0.4.3, 26 Nov 2026; research candidate, not the default): the "
+               "point file and its held keys; the accelerator part; no default reaches it; a fresh run = its 9 main results")
+def jrc1():
+    return _standalone_unpinned("test_joint_refit_candidate_row186.py", ["full"], "J", 4, 5400)
+
+
+@check("OSF1", "the oil shock's SAM family by contents, not file name (0.4.3, 26 Nov 2026; a fix): v1.0, "
+               "v1.1, renamed copies and a research v1.2c get the project's shares; IFPRI/PSA SAMs PSA 2018; unrecognised Infinity GEM SAMs warned; "
+               "the 0.4.3 default = reference_043F exactly; R0")
+def osf1():
+    return _standalone_unpinned("test_oil_sam_family.py", [], "O", 5, 7200)
+
+
+@check("BSP2", "PAMPh's own BSP rule (output-gap weight 0.50) on the 0.4.3 default central case (0.4.3, 26 Nov 2026, "
+               "opt-in): the in-process switch inert for the default and restored; the case = its reference EXACTLY "
+               "(one thread); = a saved earlier run of the same case (1e-6)")
+def bsp2():
+    return _standalone("test_bsp_rule_043.py", 3, 5400)    # the test removes the suite's SAM, vintage and FIES pins in its own process
+
+
+@check("CT3", "the carbon tax in the dynamic model on the DEFAULT setting '0.4.3 recommended' (0.4.3, 26 Nov 2026, "
+              "opt-in): no tax = no carbon to the bit with the BSP rule; the taxed path solves, the rule "
+              "converges, CO2 down, revenue identity; intensities fit SAM v1.1")
+def ct3():
+    return _standalone("test_dynamic_carbon_043.py", 3, 5400)   # the test removes the suite's SAM and vintage pins itself
+
+
+@check("A3", "the Simulator's choice '0.4.3 recommended' (0.4.4, 27 Nov 2026; its starting setting since 28 Nov 2026): over time the "
+             "2026 scenarios' engine (assumptions, baseline, shocks, path; the reference multiplier with the 2026 scenarios' policies); 0.3 and 0.2 "
+             "exactly as before; the one-year page by hand; FIES 2025; the pages run (AppTest); the test shock's report names its "
+             "own FIES base")
+def a3():
+    return _standalone("test_simulator_043.py", 9, 7200)        # the test removes the suite's SAM and vintage pins itself
+
+
+EXTRA = [i3, i4, c8, y2, y3, v2, v3, e1, y4, y5, l1, h1, s1, v4, i5, v5, s2, h2, h3, a2, w1, v6, v7, m2, d3, w2, x1, ml1, lp1, sh1, cr1, s3, y6, pk1, sr1, wc1, ex1, vd1, ic1, ps1, s4, lg1, e2, x2, s5, s6, ml2, pc1, hd1, x3, en1, en2, st1, ir1, vn1, mp1, mk1, cs1, er1, mg1, sl1, ec1, s7, sd1, op1, s10, s11, s12, s13, ts1, ol1, rb1, r4, r41, ef1, mt1, mc1, acc1, cet1, is1, erp1, r42, fb1, rg1, rgb, r41f, inv1, gf1, db1, ev1, ct1, gf2, pw1, dm1, vt1, mp2, ct2, s14, r43, gdp186, bm1, wl1, hg1, eqc1, jrc1, osf1, bsp2, ct3, a3]    # checks added in 0.3 (A3: 0.4.4, Fri 27 Nov 2026, "0.4.3 recommended" as a choice in the Simulator and the test shock, the Simulator's starting setting since version 0.4.4 of 28 Nov 2026, run without the suite's SAM and vintage pins; BSP2, CT3: 0.4.3, 26 Nov 2026, PAMPh's own BSP rule on the 0.4.3 default central case and the carbon tax on the default setting, both opt-in, no engine change; OSF1: 0.4.3, 26 Nov 2026, the oil shock's SAM family by contents (a fix; no default result changes), run without the suite's INFINITY_GEM_* pins; EQC1, JRC1: 0.4.3, registered 26 Nov 2026, the opt-in equipment channel and a joint re-fit candidate, run without the suite's INFINITY_GEM_* pins; BM1, WL1, HG1: 0.4.3, 25 Nov 2026, the standard CGE tests on the default model; GDP186: 0.4.3, 25 Nov 2026, the opt-in 2026 GDP growth target by name; R43: 0.4.3, 21 Nov 2026, the 0.4.3 default on SAM v1.1 and the Q3 2026 public-works shock; S14: 0.4.3, 21 Nov 2026, the opt-in Infinity GEM SAM v1.1 (rice tariff fix) and the rice-tariff guard; MP2, CT2: 0.4.3, 21 Nov 2026, the opt-in PAMPh Annex 3 BSP rule and the carbon tax in the dynamic model; PW1, DM1, VT1: 0.4.3, 21 Nov 2026, all opt-in; GF2: 0.4.3, 21 Nov 2026, the opt-in gfin in the dynamic model, debt by scenario and foreign flows by institution; CT1: 0.4.3, 21 Nov 2026, the opt-in electricity vs fuels bundle and carbon tax; EV1: 0.4.3, 21 Nov 2026, the opt-in equivalent variation; INV1: 0.4.3, 18 Nov 2026, the opt-in investment target refreshed and netted; R41F: 0.4.2, 18 Nov 2026, FIES 2025 the default base; RG1: 0.4.2, 18 Nov 2026, regional Phase 0, opt-in research; FB1: 0.4.2, 18 Nov 2026, the opt-in FIES 2025 base;R42: 0.4.2, 15 Nov 2026, overnight, the opt-in "0.4.2 candidate" setting; CET1, IS1, ERP1: 0.4.2, 14-15 Nov 2026, its three open items, all opt-in; ACC1: 0.4.2, 14 Nov 2026, the opt-in private-investment accelerator; R41: 0.4.1, 13 Nov 2026, the 0.4.1 default; MT1, MC1: 0.4.1, 13 Nov 2026, the 0.4 misses; R4, EF1: 0.4.0, 13 Nov 2026, the 0.4 default switch; OL1: 12 Nov 2026, public oil data; S13, TS1: put in the run list 11 Nov 2026; S13 was defined on 6 Nov but not listed, TS1 was standalone; S12: 0.3.13, 24 Oct 2026, Infinity GEM SAM v0.9, customs-anchored coal and fuel account; S11: 0.3.13, 24 Oct 2026, Infinity GEM SAM v0.7b, v0.7 without the coal double count; S10: 0.3.13, 24 Oct 2026, Infinity GEM SAM v0.7, coal split from mining; OP1: 0.3.13, 23 Oct 2026, a within-year share of the world oil price reaching domestic prices; EC1: 0.3.13, 23 Oct 2026, an employment cap that settles; SL1: 0.3.13, 23 Oct 2026, slack at the start of short-run years; S7, SD1: 0.3.13, 23 Oct 2026; MG1: 0.3.13, P6, a markup pass-through that depends on the output gap; ER1: 0.3.13, P2(b), incomplete pass-through of the peso to import prices; CS1: 0.3.13, the short-run consumption rule; MK1: 0.3.13; MP1: 0.3.12; VN1: 0.3.12; IR1: 0.3.11; ST1: 0.3.11, sectoral stickiness; EN1, EN2: 0.3.11; HD1, X3: 0.3.11; S5, S6, ML2: 0.3.9; E2, X2: 0.3.9; LG1: 0.3.9; IC1, PS1, S4: 0.3.8; S3, Y6, PK1, SR1, WC1, EX1, VD1: 0.3.7; CR1: 0.3.6; ML1, LP1, SH1: 0.3.5; V4, I5, V5, S2, H2, H3: 0.3.1; W1: 0.3.2; D3: 0.3.3; W2: 0.3.4)
 
 
 if __name__ == "__main__":
