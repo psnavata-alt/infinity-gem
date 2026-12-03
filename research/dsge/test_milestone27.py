@@ -103,7 +103,7 @@ code = ("import sys; sys.path.insert(0, '.'); import numpy as np; "
         "lb=B.E0.kalman_loglik(*B.state_space(sol, sds, kw.get('chi_o', 0.0)), B.observables(), **B.me_kw(th)); "
         "print(sorted(set(B.NAMES)-set(a[0])), B.NAMES.index('iota_w') == B.NAMES.index('theta_w') + 1, B.SHOCKS==a[1], "
         "B.FIXED==a[2], pr['iota_w'], B.observables().shape[1], B.R.__name__, bool(abs(la - lb) < 1e-8), f'{la:.6f}')")
-out = subprocess.run([sys.executable, "-I", "-c", code], capture_output=True, text=True, cwd=str(HERE)).stdout.strip()
+out = subprocess.run([sys.executable, "-I", "-B", "-c", code], capture_output=True, text=True, cwd=str(HERE)).stdout.strip()
 want = "['iota_w'] True True True ('beta', 0.5, 0.15, 0.01, 0.99) 7 soe_htmkwoi True"
 NR = ""
 if not sorted((HERE.parents[1] / "outputs").glob("dsge_smc_*_htmkwo_w1_ratio2_long_stl_inv_*_particles.npy")):

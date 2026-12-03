@@ -260,7 +260,7 @@ def t7():
 def t8():
     code = ("import sys; sys.path.insert(0, sys.argv[1]); import infinity_gem.cge, infinity_gem.dynamic, infinity_gem.settings, "
             "infinity_gem.microsim, infinity_gem.microlink; print('infinity_gem.welfare' in sys.modules)")
-    p = subprocess.run([sys.executable, "-I", "-c", code, str(ROOT)], capture_output=True, text=True, timeout=600)
+    p = subprocess.run([sys.executable, "-I", "-B", "-c", code, str(ROOT)], capture_output=True, text=True, timeout=600)
     loaded = p.stdout.strip()
     named = [f.name for f in (ROOT / "infinity_gem").glob("*.py")
              if f.name != "welfare.py" and any(k in f.read_text(encoding="utf-8", errors="replace")

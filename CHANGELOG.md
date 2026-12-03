@@ -2,6 +2,21 @@
 
 The public repository continues the version numbers of the code base it was built from, so the version notes in the code ("added in 0.3.7") stay meaningful. Up to 0.3.13 every upgrade after 0.2 was opt-in; since 0.4 the scenario scripts' default setting changes their results on purpose (below). The setting "0.2 published" still reproduces the 0.2 results exactly (check R0).
 
+## 0.4.5 (3 December 2026)
+
+This release brings the repository to version 0.4.5 of the code base (2 December 2026). The previous public version was 0.4.4.
+
+**No model or default result changes.** The engines' code is that of 0.4.4 (version 0.4.5 of the code base changed no model code, no default and no result); the scenario scripts' default setting is still "0.4.3 recommended", and the setting "0.2 published" (the engines' code defaults) still reproduces version 0.2 exactly (check R0).
+
+- **The full-size GAMS benchmark is published** (`validation/ifpri_full/`, with its own README): IFPRI's results on the full 2023 Philippine SAM (41 activities, 42 commodities, 10 household groups), solved with GAMS 54.5.0 and the MILES solver on 18 November 2026 (`out/ifpri_results_full_GAMS_MILES_18Nov2026.csv`); the two comparison tables (Infinity GEM with its default trade margins and with IFPRI's margin treatment: 449 and 485 of 488 results within 0.1 percentage points); `gams_ph/miles.opt`; and the package as it runs in GAMS as built, with three fixes (a comment GAMS rejects, re-exports netted in IFPRI's data, and the domain of the Armington shift parameter's calibration, which divided by zero for an imported commodity without domestic sales). No model equation is changed; the altered IFPRI files say so (GNU GPL v2, `gams_ph/NOTICE.md`). Infinity GEM never runs GAMS: the comparison reads the saved results.
+- **The wage-curve calibration table is published** (`infinity_gem/calibration/wage_curve_calibration_20261111_ownv10.csv`: the wage-curve beta for each Okun's-law estimate, with the model's GDP and labour effects; model results only). The cases `wc_lo` and `wc_hi` of `scenarios/sensitivity_oat_043.py` now run.
+- **Fewer stray files:** the checks start their helper processes so that Python writes no cache files (`-B`); no result changes. Two report labels of `scenarios/combined_revised.py` now describe the public-works shock the default uses (the first three quarters of 2026 observed) and PSA's Q3 2026 release; text only.
+- **Archived with a DOI.** Each GitHub release of this repository is archived on Zenodo: the concept DOI [10.5281/zenodo.24687015](https://doi.org/10.5281/zenodo.24687015) covers all versions and resolves to the latest; each release also has its own version DOI (0.4.4: [10.5281/zenodo.24687016](https://doi.org/10.5281/zenodo.24687016)).
+
+**Checks.** The validation suite has 126 checks, as in 0.4.4.
+
+**Known issues:** as in 0.4.3 (below).
+
 ## 0.4.4 (29 November 2026)
 
 This release brings the repository to version 0.4.4 of the code base (28 November 2026). The previous public version was 0.4.3.

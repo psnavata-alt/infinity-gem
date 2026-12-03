@@ -13,8 +13,9 @@ and marked so. The case counts the new poor with PSA's FIES microdata, which you
 
 Public version: the central case's reference results (checks/reference_043F_central.json) are not in this repository; without
 them the "change vs default" columns are left empty and the default case's reproduction check is not made (run the case "default"
-and compare with it). The wage-curve calibration table that the cases wc_lo and wc_hi read (WC_FILE) is not in this repository
-either: without it those two cases are reported NOT RUN, with the reason, and every other case runs.
+and compare with it). The wage-curve calibration table that the cases wc_lo and wc_hi read (WC_FILE) is published since 0.4.5
+as infinity_gem/calibration/wage_curve_calibration_20261111_ownv10.csv; if it is missing, those two cases are reported NOT RUN,
+with the reason, and every other case runs.
 
 Run (from anywhere; each worker one process; a case is about 6-15 minutes):
   python -X utf8 -u scenarios/sensitivity_oat_043.py cases=default,hoard0,...  tag=w1   the own SAM v1.1 cases (CASES below)
@@ -81,7 +82,7 @@ PESO_KEY = "peso 1% weaker in 2026 alone: consumer prices 2026, PSA weights (%)"
 # e = 0.713, s.e. 0.112, preshock/okun.py); its rows at e - 2 s.e. and e + 2 s.e.; and the international wage-curve elasticity the
 # same note cites (Blanchflower and Oswald 1994: about -0.1), turned into a beta by the note's own formula, elasticity = -beta x
 # u0 / (1 - u0) at u0 = 0.039 (PSA LFS, August 2025; scenarios/calibrate_wage_curve.py line 97).
-WC_FILE = ROOT / "outputs" / "wage_curve_calibration_20261111_ownv10.csv"
+WC_FILE = ROOT / "infinity_gem" / "calibration" / "wage_curve_calibration_20261111_ownv10.csv"   # published since 0.4.5
 U0 = 0.039
 BETA_BO = 0.1 * (1 - U0) / U0
 # Depreciation and capital (docs/guides/08_PARAMETERS_AND_SOURCES.md, section 1): PWT 11.0 main file delta 4.64% (2023); IMF ICSD 2021
@@ -91,12 +92,12 @@ DEP_PWT_DELTA, DEP_ICSD = 0.0464, 0.0540
 KY_ICSD_PRIVATE, KY_PWT_TOTAL = 1.69, 2.42
 
 
-# public version: the wage-curve calibration table is not in this repository. Without it the two cases that read it
+# public version: the wage-curve calibration table is published (WC_FILE). If it is missing, the two cases that read it
 # (WC_CASES) are reported NOT RUN, with the reason (WC_NEEDS); every other case runs as before.
 WC_CASES = ("wc_lo", "wc_hi")
-WC_NEEDS = (f"the wage-curve calibration table outputs/{WC_FILE.name} (the calibration of 11 Nov 2026 on the own SAM "
-            "v1.0; not in this repository: scenarios/calibrate_wage_curve.py writes a table of this form, named with the "
-            "date of its run; save it under this name to run these cases)")
+WC_NEEDS = (f"the wage-curve calibration table infinity_gem/calibration/{WC_FILE.name} (the calibration of 11 Nov 2026 "
+            "on the own SAM v1.0, published with this repository; scenarios/calibrate_wage_curve.py writes a table of "
+            "this form, named with the date of its run)")
 
 
 def _wc(row: str) -> float | None:
@@ -181,11 +182,11 @@ CASES = {
     # ---- the four choices not yet tested, sourced values ----
     "wc_lo": dict(group="new row", choice="wage curve (beta)", tried=_wc_tried('larger job loss (e + 2 s.e.)', "Okun e + 2 s.e."),
                   default=f"{D['beta']:.3f} (Okun e = 0.713)",
-                  source="outputs/wage_curve_calibration_20261111_ownv10.csv, row 'larger job loss (e + 2 s.e.)'", pc="low",
+                  source="infinity_gem/calibration/wage_curve_calibration_20261111_ownv10.csv, row 'larger job loss (e + 2 s.e.)'", pc="low",
                   eng=lambda: {"wage_curve": _wc("larger job loss (e + 2 s.e.)")}),
     "wc_hi": dict(group="new row", choice="wage curve (beta)", tried=_wc_tried('smaller job loss (e - 2 s.e.)', "Okun e - 2 s.e."),
                   default=f"{D['beta']:.3f} (Okun e = 0.713)",
-                  source="outputs/wage_curve_calibration_20261111_ownv10.csv, row 'smaller job loss (e - 2 s.e.)'", pc="low",
+                  source="infinity_gem/calibration/wage_curve_calibration_20261111_ownv10.csv, row 'smaller job loss (e - 2 s.e.)'", pc="low",
                   eng=lambda: {"wage_curve": _wc("smaller job loss (e - 2 s.e.)")}),
     "wc_bo": dict(group="new row", choice="wage curve (beta)", tried=f"{BETA_BO:.3f} (pay elasticity -0.1)",
                   default=f"{D['beta']:.3f} (pay elasticity -0.41)",

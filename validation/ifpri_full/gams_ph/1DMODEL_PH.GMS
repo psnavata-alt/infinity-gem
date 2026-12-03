@@ -3,7 +3,10 @@ $ontext
 ALTERED VERSION (GNU GPL v2, condition 2). Modified copy of IFPRI's 1dmodel.gms (Version 2.00), made on 2 Oct 2026 for Infinity GEM validation (route A).
 Changes: (1) the data file is 1MODEL_PH.DAT (in this full-size package with the full Philippine SAM of ph_data.gms) instead of 1MODEL.DAT;
 (2) a validation block is APPENDED at the end (test shocks under two closures; results written to
-ifpri_results.csv). No model equation, parameter definition or calibration statement is changed.
+ifpri_results.csv). No model equation or parameter definition is changed.
+18 Nov 2026 (full-size package, build_full_package.py): data are the FULL SAM, not the condensed one named in
+(1); the alphaq0 calibration domain is narrowed to CM AND CD (divides by zero otherwise for imported goods
+without home sales); test solves start from the saved base solution. Each change is marked where it is made.
 $offtext
 
 $ONSYMLIST ONSYMXREF OFFUPPER
@@ -859,7 +862,9 @@ PARAMETER
  deltaq0(C,R)$CMR(C,R) = (PM0(C,R)*(QM0(C,R))**(1+rhoq(C)))/( SUM(RP$CMR(C,RP), PM0(C,RP)*QM0(C,RP)**(1+rhoq(C))) + (PDD0(C)*QD0(C)**(1+rhoq(C))) );
  deltaq(C,R)        = deltaq0(C,R);
 
- alphaq0(C)$CM(C)
+* Infinity GEM (18 Nov 2026): domain was $CM(C); -1/rhoq divides by zero for CM and CDN (imported, no home
+* sales); alphaq is used only in ARMINGTON(C)$(CM(C) AND CD(C)). No equation changed.
+ alphaq0(C)$(CM(C) AND CD(C))
    = QQ0(C)/(SUM(R$CMR(C,R), deltaq(C,R)*QM0(C,R)**(-rhoq(C))) + ((1-SUM(R$CMR(C,R), deltaq(C,R)))*QD0(C)**(-rhoq(C))) )**(-1/rhoq(C));
  alphaq(C)          = alphaq0(C);
 
@@ -1663,8 +1668,10 @@ YG0      , YI0       , YIF0
 *13. SOLUTION STATEMENT ---------------------------------------------------------------------
 *--------------------------------------------------------------------------------------------
 
+* Infinity GEM (18 Nov 2026): MCP solver chosen on the command line (--MCPSOLVER=MILES), PATH by default
+$IF NOT SET MCPSOLVER $SET MCPSOLVER PATH
 OPTIONS ITERLIM = 1000, LIMROW = 5, LIMCOL = 5, SOLPRINT=ON,
-        MCP=PATH, NLP=CONOPT ;
+        MCP=%MCPSOLVER%, NLP=CONOPT ;
 
 $ontext
 These options are useful for debugging. When checking whether the
@@ -1689,7 +1696,10 @@ the degree TOLINFREP are printed with three asterisks next to their
 listing.
 $offtext
 
+* Infinity GEM (18 Nov 2026): save the base solution for the validation block's warm starts
+ OPTION SAVEPOINT = 1 ;
  SOLVE STANDCGE USING MCP ;
+ OPTION SAVEPOINT = 0 ;
 
 *--------------------------------------------------------------------------------------------
 *14. OPTIONAL NLP MODEL DEFINITION AND SOLUTION STATEMENT -----------------------------------
@@ -1812,11 +1822,14 @@ LOOP(CLS,
     IADJ.FX = IADJ0; MPSADJ.LO = -INF; MPSADJ.UP = +INF; mps01(INSDNG) = 1; mps01(EN) = 0;
   );
   LOOP(SHK,
+* Infinity GEM (18 Nov 2026): every test solve starts from the base solution
+    execute_loadpoint 'STANDCGE_p.gdx';
     PWM.FX(C,R) = pwmB(C,R); qbarinv(C) = qbarinvB(C); trnsfr(INS,AC) = trnsfrB(INS,AC); ALPHAVAADJ.FX(A) = 1;
     IF(SAMEAS(SHK,'T1'), PWM.FX('cchem','row') = 1.10*pwmB('cchem','row'); );
     IF(SAMEAS(SHK,'T2'), qbarinv('ccons') = 0.90*qbarinvB('ccons'); );
     IF(SAMEAS(SHK,'T3'), trnsfr(H,'ROW') = 0.90*trnsfrB(H,'ROW'); );
-    IF(SAMEAS(SHK,'T4'), ALPHAVAADJ.FX(AAGR) = 1.05; );   * Infinity GEM (14 Oct 2026): all agricultural activities of the full SAM
+* Infinity GEM (14 Oct 2026): all agricultural activities of the full SAM
+    IF(SAMEAS(SHK,'T4'), ALPHAVAADJ.FX(AAGR) = 1.05; );
     SOLVE STANDCGE USING MCP;
     RES(CLS,SHK,'STATUS','MODEL') = STANDCGE.MODELSTAT;
     RES(CLS,SHK,'STATUS','WALRAS') = WALRAS.L;

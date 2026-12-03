@@ -130,7 +130,9 @@ SAM_VARIANT = SCENARIO_SAM          # "ifpri" unless INFINITY_GEM_SCENARIO_SAM=o
 COAL_LNG_IN_OIL = True
 # Validation targets (pre-shock and revised official paths; actual data)
 PRE_SHOCK_GROWTH = {2025: 6.0, 2026: 5.5, 2027: 6.0}     # DBCC 26 Jun 2025 (2025: 5.5-6.5); DBCC 192nd, 9 Dec 2025 (2026-27)
-REVISED_GROWTH = {2025: "4.4 (PSA actual)", 2026: "3.5-4.5 (DBCC 193rd, Jul 2026); H1 actual 2.6", 2027: "5.0-6.0 (DBCC 193rd)"}
+# 2026 label (text only, 29 Nov 2026; was "H1 actual 2.6"): PSA Q3 2026 release, 0012B5BEXQ1 at constant 2018 prices, real GDP
+# Q1-Q3 2026 on Q1-Q3 2025 = 2.45% (H1 2.61%); data/raw/macro/PSA_OpenSTAT_QNA_Q3-2026_downloaded_2026-11-11/.
+REVISED_GROWTH = {2025: "4.4 (PSA actual)", 2026: "3.5-4.5 (DBCC 193rd, Jul 2026); Q1-Q3 actual 2.5",2027: "5.0-6.0 (DBCC 193rd)"}
 PRE_SHOCK_CPI = {2026: 3.0}                               # DBCC 192nd: 2.0-4.0
 # NG debt end-June 2026 as used earlier (BTr) - not yet verified
 NG_DEBT, DEBT_SOURCE = 19070.0, "₱19,070 bn, end-June 2026 (BTr, as used earlier; to verify)"
@@ -512,8 +514,18 @@ def main():
     rep.table(oil.round(1))
     rep.p(f"World rice (Viet Nam 5%) and urea, % against January-February 2026; actual to {food.attrs['latest']}, then no change.")
     rep.table(food.round(1))
+    # Label of the 2026 rule (text only, 29 Nov 2026): it follows the vintage's own rule. The "q3" vintage (0.4.3 default) has
+    # Q1-Q3 2026 observed and Q4 at the year-to-date rate; the "oct14" vintage has H1 observed and H2 at H1's rate.
+    lq = pw.get("observed 2026 quarters")
+    if lq:
+        obs_q = "Q1" if lq == 1 else f"Q1-Q{lq}"
+        pw_rule = (f"{obs_q} 2026 {pw[f'Q1-Q{lq} 2026 vs Q1-Q{lq} 2025 (%)']:+.1f}% on {obs_q} 2025; "
+                   + ("all four quarters observed" if lq == 4 else
+                      ("Q4" if lq == 3 else f"Q{lq + 1}-Q4") + " at the year-to-date rate"))
+    else:
+        pw_rule = f"H1 2026 {pw['H1 2026 vs H1 2025 (%)']:+.1f}% on H1 2025; H2 at the same rate"
     rep.p(f"Public works (general government construction, PSA, vs the same period of 2024, ₱ bn): 2025 {pw['2025']:,.1f}; 2026 "
-          f"{pw['2026 central']:,.1f} (H1 2026 {pw['H1 2026 vs H1 2025 (%)']:+.1f}% on H1 2025; H2 at the same rate), lower bound "
+          f"{pw['2026 central']:,.1f} ({pw_rule}), lower bound "
           f"{pw['2026 low']:,.1f}; 2027 {pw['2027 NEP x 2025 rate (central)']:,.1f} (2027 budget x DPWH's 2025 commitment rate; recovery at "
           f"2024's rate {pw['2027 NEP x 2024 rate (recovery)']:,.1f}; preshock/shock_paths.public_works_2027). El Nino: palay and corn lost as land, 2026 wet season and 2027 dry season (ONI {EN.ONI_S1['central']}, "
           "read from the IRI plume of 21 Sept 2026; range 1.5-2.5).")

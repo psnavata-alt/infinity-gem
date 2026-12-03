@@ -1,10 +1,12 @@
 # Infinity GEM
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24687015.svg)](https://doi.org/10.5281/zenodo.24687015)
+
 **Open-source general equilibrium models of the Philippine economy:** SAM and input-output multipliers; a computable general equilibrium (CGE) model in the tradition of IFPRI's standard model, validated against IFPRI's own GAMS code; a recursive-dynamic CGE to 2030; a poverty microsimulation; time-series tools (VARs, structural VARs, local projections); and research code for a small open-economy DSGE model and a forward-looking CGE. An automated validation suite of 126 checks holds them together.
 
 Author and maintainer: Paolo Navata, independent researcher (ORCID [0009-0001-9476-1868](https://orcid.org/0009-0001-9476-1868)). Infinity GEM grows out of [pystdcge](https://github.com/psnavata-alt/pystdcge), the separately published Python port of the core of IFPRI's standard CGE model (release 0.3.3, 10 October 2026), and extends it: dynamics, the opt-in upgrades, the microsimulation link, the time-series and research models, and the validation suite.
 
-> **Status: research code, version 0.4.4 (29 November 2026), published for outside review.** Model results are research results for discussion: they are not forecasts, not official statistics, and not the position of any institution. The models are under active development. Since version 0.4 the scenario scripts run on a default setting of short-run assumptions (since 0.4.3 "0.4.3 recommended", on the project's own 2023 SAM v1.1, with the public-works shock on PSA's Q3 2026 national accounts), and since 0.4.2 the poverty microsimulation starts from PSA's FIES 2025 by default; the setting "0.2 published" (the engines' code defaults) still reproduces version 0.2 exactly (check R0); since 0.4.4 the Simulator offers "0.4.3 recommended" and starts on it ("0.3 recommended" and "0.2 published" stay choices); every other upgrade is opt-in. Data that may not be redistributed are not included, so some checks report NOT RUN until you add those files yourself: see [`docs/STATUS.md`](docs/STATUS.md) for what is included, what is not and why, and [`CHANGELOG.md`](CHANGELOG.md) for the known issues. Comments and corrections are welcome (issues and pull requests).
+> **Status: research code, version 0.4.5 (3 December 2026), published for outside review.** Model results are research results for discussion: they are not forecasts, not official statistics, and not the position of any institution. The models are under active development. Since version 0.4 the scenario scripts run on a default setting of short-run assumptions (since 0.4.3 "0.4.3 recommended", on the project's own 2023 SAM v1.1, with the public-works shock on PSA's Q3 2026 national accounts), and since 0.4.2 the poverty microsimulation starts from PSA's FIES 2025 by default; the setting "0.2 published" (the engines' code defaults) still reproduces version 0.2 exactly (check R0); since 0.4.4 the Simulator offers "0.4.3 recommended" and starts on it ("0.3 recommended" and "0.2 published" stay choices); every other upgrade is opt-in. Data that may not be redistributed are not included, so some checks report NOT RUN until you add those files yourself: see [`docs/STATUS.md`](docs/STATUS.md) for what is included, what is not and why, and [`CHANGELOG.md`](CHANGELOG.md) for the known issues. Comments and corrections are welcome (issues and pull requests).
 
 Licences: code MIT (`LICENSE`); documentation CC BY 4.0; IFPRI's GAMS model files GNU GPL v2 (`LICENSES/GPL-2.0-only.txt`); data files their own licences and credits (`NOTICE.md`, `data/DATA_INVENTORY.md`).
 
@@ -95,7 +97,7 @@ The code, checks and documentation were written with AI coding assistants under 
 
 ## Citation
 
-See `CITATION.cff`. Cite the version and the settings you used; results change between versions. Please also cite Lofgren, Harris and Robinson (2002) for the model and IFPRI for the SAMs.
+See `CITATION.cff`. Cite the version and the settings you used; results change between versions. Every release is archived on Zenodo: cite the concept DOI [10.5281/zenodo.24687015](https://doi.org/10.5281/zenodo.24687015) (all versions; it resolves to the latest) or the version DOI of the release you used, shown on its Zenodo page. Please also cite Lofgren, Harris and Robinson (2002) for the model and IFPRI for the SAMs.
 
 ## Contributing
 

@@ -67,7 +67,7 @@ print('T30b', f'{g:.1e}', f"{r1[('real GDP', 1)]:+.4f}", f"{r1[('real GDP', 2)]:
 print('T30c', p0[0] == p1[0], p0[1] == p1[1], abs(p1[3] - (p0[3] + od)) < 1e-9, od > 0, stag0, B2.STAG, f'{od:.3f}',
       f'{p0[3]:.3f}', f'{p1[3]:.3f}')
 """
-out = subprocess.run([sys.executable, "-I", "-c", code], capture_output=True, text=True, cwd=str(HERE))
+out = subprocess.run([sys.executable, "-I", "-B", "-c", code], capture_output=True, text=True, cwd=str(HERE))
 lines = {ln.split()[0]: ln.split()[1:] for ln in out.stdout.strip().splitlines() if ln.split()}
 err = out.stderr.strip()[-400:]
 b = lines.get("T30b")
@@ -81,7 +81,7 @@ check("T30c oilprior=lp: same prior and likelihood; distance = ratio2's + the oi
 refusals = []
 for args in (["model=htmkw", "prior=ratio2", "sample=long", "gdp=stl", "obs=inv", "oilprior=lp"],
              ["model=htmkwod", "prior=pamph", "sample=long", "gdp=stl", "obs=inv", "oilprior=lp"]):
-    o = subprocess.run([sys.executable, "-I", "-c", f"import sys; sys.path.insert(0, '.'); sys.argv = {['x'] + args!r}; "
+    o = subprocess.run([sys.executable, "-I", "-B", "-c", f"import sys; sys.path.insert(0, '.'); sys.argv = {['x'] + args!r}; "
                         "import estimate_rot"], capture_output=True, text=True, cwd=str(HERE))
     refusals.append(o.returncode != 0 and "oilprior=lp needs" in o.stderr)
 check("T30d oilprior=lp refuses model=htmkw and prior=pamph", all(refusals), f"refused: {refusals}")

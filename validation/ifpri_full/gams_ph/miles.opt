@@ -1,0 +1,3 @@
+* MILES options (Infinity GEM, 18 Nov 2026): Newton iteration limit 1000 (default 100; the T4 shock needs
+* about 107 from the base). Used only with: gams 1DMODEL_PH.GMS --MCPSOLVER=MILES optfile=1
+itlimt 1000

@@ -90,7 +90,7 @@ code = ("import sys; sys.path.insert(0, '.'); import numpy as np; "
         "print(sorted(set(B.NAMES)-set(a[0])), B.NAMES.index('theta_X') == B.NAMES.index('iota_w') + 1, B.SHOCKS==a[1], "
         "B.FIXED=={**a[2], 'dcp': True}, pr['theta_X'], B.observables().shape[1], B.R.__name__, "
         "bool(pc is not None and np.isfinite(pc[1])), f'{pc[1]:.3f}' if pc else 'none')")
-out = subprocess.run([sys.executable, "-I", "-c", code], capture_output=True, text=True, cwd=str(HERE))
+out = subprocess.run([sys.executable, "-I", "-B", "-c", code], capture_output=True, text=True, cwd=str(HERE))
 txt = out.stdout.strip()
 want = "['theta_X'] True True True ('beta', 0.75, 0.1, 0.05, 0.97) 7 soe_htmkwod True"
 NR = ""

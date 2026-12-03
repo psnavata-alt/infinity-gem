@@ -31,3 +31,5 @@ data/raw/oil/forecasts/*.pdf
 *.log
 *.gdx
 validation/julia_mpsge/julia/Project.toml
+# (0.4.5) IFPRI's original GAMS code, if you download it for validation/ifpri*/build_*.py (uw-windc/IFPRI_model)
+external/

@@ -19,4 +19,4 @@ var, svar  Time-series tools: OLS with Newey-West errors, VARs, structural VARs,
 
 Start with README.md and docs/STATUS.md. Research results only: nothing here is an official statement.
 """
-__version__ = "0.4.4"   # built from version 0.4.4 of 28 Nov 2026; see CHANGELOG.md
+__version__ = "0.4.5"   # built from version 0.4.5 of 2 Dec 2026; see CHANGELOG.md

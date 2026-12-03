@@ -2347,7 +2347,7 @@ def x3():
             out.append((t, True, "NOT RUN (it needs an estimation run's SMC particle cloud in outputs/ and Kanzig's oil "
                                  "supply news shocks, which are not in this repository)"))
             continue
-        r = subprocess.run([sys.executable, "-I", str(d / t)], capture_output=True, text=True, cwd=str(d), timeout=600)
+        r = subprocess.run([sys.executable, "-I", "-B", str(d / t)], capture_output=True, text=True, cwd=str(d), timeout=600)
         last = [l for l in r.stdout.splitlines() if l.strip()][-1] if r.stdout.strip() else "no output"
         out.append((t, r.returncode == 0, last))
     sys.path.insert(0, str(d))
@@ -3934,7 +3934,7 @@ def rb1():
     out = []
     for t in ("test_row126_127_shock_sizes.py", "test_row111_forecast_tools.py", "test_row96_closeout.py", "test_row94_overlay.py",
               "test_markup_floor.py"):
-        r = subprocess.run([sys.executable, "-I", str(ROOT / "checks" / t)], capture_output=True, text=True, cwd=str(ROOT), timeout=3600)
+        r = subprocess.run([sys.executable, "-I", "-B", str(ROOT / "checks" / t)], capture_output=True, text=True, cwd=str(ROOT), timeout=3600)
         last = [l for l in r.stdout.splitlines() if l.strip()][-1] if r.stdout.strip() else "no output"
         out.append((t, r.returncode == 0, last[:90]))
     return all(ok for _, ok, _ in out), "; ".join(f"{t}: {'ok' if ok else 'FAIL'} ({l})" for t, ok, l in out)
@@ -3944,7 +3944,7 @@ def _standalone(name, n_tests, timeout):
     """0.4.0 (13 Nov 2026): run a standalone test file in its own process (its own environment variables), as S13 and RB1 do."""
     import os
     import subprocess
-    p = subprocess.run([sys.executable, "-I", "-X", "utf8", str(ROOT / "checks" / name)], capture_output=True, text=True,
+    p = subprocess.run([sys.executable, "-I", "-B", "-X", "utf8", str(ROOT / "checks" / name)], capture_output=True, text=True,
                        encoding="utf-8", errors="replace", cwd=str(ROOT), timeout=timeout, env={**os.environ, "PYTHONIOENCODING": "utf-8"})
     res = [l for l in p.stdout.splitlines() if l.startswith(("[PASS]", "[FAIL]"))]
     ok = p.returncode == 0 and len(res) == n_tests and all(l.startswith("[PASS]") for l in res)
@@ -4145,7 +4145,7 @@ def _standalone_part(name, part, n_tests, timeout):
     """0.4.3 (25 Nov 2026): _standalone for one part of a test file (--only part), in its own process."""
     import os
     import subprocess
-    p = subprocess.run([sys.executable, "-I", "-X", "utf8", str(ROOT / "checks" / name), "--only", part], capture_output=True,
+    p = subprocess.run([sys.executable, "-I", "-B", "-X", "utf8", str(ROOT / "checks" / name), "--only", part], capture_output=True,
                        text=True, encoding="utf-8", errors="replace", cwd=str(ROOT), timeout=timeout,
                        env={**os.environ, "PYTHONIOENCODING": "utf-8"})
     res = [l for l in p.stdout.splitlines() if l.startswith(("[PASS]", "[FAIL]"))]
@@ -4181,7 +4181,7 @@ def _standalone_unpinned(name, args, prefix, n_tests, timeout):
     import subprocess
     env = {k: v for k, v in os.environ.items() if not k.startswith("INFINITY_GEM_")}
     env["PYTHONIOENCODING"] = "utf-8"
-    p = subprocess.run([sys.executable, "-I", "-X", "utf8", str(ROOT / "checks" / name), *args], capture_output=True, text=True,
+    p = subprocess.run([sys.executable, "-I", "-B", "-X", "utf8", str(ROOT / "checks" / name), *args], capture_output=True, text=True,
                        encoding="utf-8", errors="replace", cwd=str(ROOT), timeout=timeout, env=env)
     res = [l for l in p.stdout.splitlines() if re.match(rf"^{prefix}\d+(?: \([^)]*\))?: (PASS|FAIL)\b", l)]
     passed = [l for l in res if re.match(rf"^{prefix}\d+(?: \([^)]*\))?: PASS\b", l)]

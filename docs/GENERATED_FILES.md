@@ -15,6 +15,7 @@ Validation results and test inputs outside `data/`. Each was written by the scri
 - `docs/verification/stata/results/python_mirror_calibration_results.csv`
 - `docs/verification/stata/results/python_mirror_equation_results.csv`
 - `infinity_gem/calibration/refit_eval11_042c.json`
+- `infinity_gem/calibration/wage_curve_calibration_20261111_ownv10.csv`
 - `requirements.txt`
 - `research/dsge/draws/dsge_ph_draws_20261019_0205.npy`
 - `scenarios/specs/five_shocks_2026_central.json`
@@ -32,8 +33,13 @@ Validation results and test inputs outside `data/`. Each was written by the scri
 - `validation/ifpri/out/matched_cpi_test.csv`
 - `validation/ifpri/out/sam2023_condensed_9sectors.csv`
 - `validation/ifpri_full/gams_ph/1MODEL_PH.DAT`
+- `validation/ifpri_full/gams_ph/ifpri_results.csv`
 - `validation/ifpri_full/gams_ph/sam_netted.csv`
+- `validation/ifpri_full/out/comparison_full_infinity_gem_vs_ifpri.csv`
+- `validation/ifpri_full/out/comparison_full_infinity_gem_vs_ifpri_split.csv`
+- `validation/ifpri_full/out/ifpri_results_full_GAMS_MILES_18Nov2026.csv`
 - `validation/ifpri_full/out/infinity_gem_results_full.csv`
+- `validation/ifpri_full/out/infinity_gem_results_full_split.csv`
 - `validation/ifpri_full/out/sam2023_full.csv`
 - `validation/ifpri_home/gams_ph/1MODEL_PH.DAT`
 - `validation/ifpri_home/gams_ph/ifpri_results.csv`
