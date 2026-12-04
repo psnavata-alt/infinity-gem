@@ -495,6 +495,32 @@ Checks
       2026, a fix) the test shock's report name ("_fies25" or not) and the base it names follow its own run's FIES base
       (FIES 2023 under 0.2 and 0.3, FIES 2025 under 0.4.3), not the 2026 scenario scripts' FIES_BASE; the 2026 scenario scripts' names unchanged.
       Runs without the suite's SAM and vintage pins, one BLAS thread; about 20-30 minutes.
+  RX1 (0.4.6, Thu 3 Dec 2026; a FIX, on by default) Re-exports net to zero in the current account
+      under every shock (cge.py rex_pricing='transit'; 'legacy' or INFINITY_GEM_REX_PRICING=legacy = 0.4.5's booking, bought at pwm and
+      sold at pwe, whose gap reached no domestic account and left a Walras slack; found by a solver stress test, 2 Dec
+      2026) (checks/test_rex_transit.py, 5 tests): T1 the setting; T2 divergent pwm and pwe of the re-exported good (cmach) in
+      three models: Walras slack 0 (1e-9 of investment), GDP by expenditure = by income, the rebuilt SAM balances; T3 'legacy' =
+      the pre-change engine (frozen checks/reference_cge_pre_rex_046.py = version 0.4.5's cge.py, SHA-256 checked) to the bit, its
+      slack = EXR x sum((pwm - pwe) x rex); T4 with pwm = pwe for cmach (oil, tariffs, investment, both prices together, the peso
+      with erpt) 'transit' = the pre-change engine to the bit; T5 'transit' = the model on the SAM with re-exports netted off
+      (IFPRI's GAMS data of 18 Nov 2026) in every real variable and price (1e-8). About 2-3 minutes.
+  SV1 (0.4.6, Fri 4 Dec 2026; a FIX, additive: no number changes) Every solution CGE.solve() returns carries a
+      validity report, sol.valid and sol.warnings (cge.solution_warnings: a price at or below zero, a negative quantity or factor
+      return, a value not finite, an active guard: the division guard max(x, 1e-12) or the saving-rate bound [-1, 1]); ok keeps
+      its meaning. Found by a solver stress test, 2 Dec 2026: converged short-run solutions with a negative rent were returned
+      with ok True and nothing else (checks/test_solution_validity.py, 4 tests): T1 each flag alone on the benchmark's variables
+      (and none for a cell not in use); T2 the benchmark and standard shocks in four models valid with no warnings; T3 the stress
+      test's runs R102 and R139 on the default short run: ok True, valid False, the negative rent and the active guard named;
+      T4 the report off (cge.VALIDITY_REPORT = False) and on: the same x and variables, byte for byte. About 1-2 minutes.
+  CW1 (0.4.6, Fri 4 Dec 2026; an OPT-IN option, the default unchanged) IFPRI's CPI weights,
+      CGE(..., cpi_weights="ifpri"): the same household shares times IFPRI's base composite prices PQ0 (sales taxes and margins
+      included), cwts_c = hc_c x PQ0_c / sum(hc x PQ0) (cge.ifpri_cpi_weights), computed from the engine's calibrated data
+      (checks/test_cpi_weights_ifpri.py, 3 tests): T1 the default "sam" = hc / sum(hc) exactly, and a model built with
+      "ifpri" whose weights are set back solves byte for byte as the default (the option changes the weights only); T2 the
+      vector = IFPRI's weights as validation/ifpri/matched_cpi_test.py computes them, on the full netted SAM and the nine-sector
+      SAM (1e-12); T3 the full-size GAMS benchmark (validation/ifpri_full, 488 results): with margins="split" and "ifpri" all
+      within 0.0001 pp; with the default weights, re-expressed, 474 within 0.001 pp. NOT RUN where validation/ifpri_full's
+      GAMS results are absent (a copy that keeps no GAMS results). About 1 minute.
 """
 from __future__ import annotations
 
@@ -4231,7 +4257,33 @@ def a3():
     return _standalone("test_simulator_043.py", 9, 7200)        # the test removes the suite's SAM and vintage pins itself
 
 
-EXTRA = [i3, i4, c8, y2, y3, v2, v3, e1, y4, y5, l1, h1, s1, v4, i5, v5, s2, h2, h3, a2, w1, v6, v7, m2, d3, w2, x1, ml1, lp1, sh1, cr1, s3, y6, pk1, sr1, wc1, ex1, vd1, ic1, ps1, s4, lg1, e2, x2, s5, s6, ml2, pc1, hd1, x3, en1, en2, st1, ir1, vn1, mp1, mk1, cs1, er1, mg1, sl1, ec1, s7, sd1, op1, s10, s11, s12, s13, ts1, ol1, rb1, r4, r41, ef1, mt1, mc1, acc1, cet1, is1, erp1, r42, fb1, rg1, rgb, r41f, inv1, gf1, db1, ev1, ct1, gf2, pw1, dm1, vt1, mp2, ct2, s14, r43, gdp186, bm1, wl1, hg1, eqc1, jrc1, osf1, bsp2, ct3, a3]    # checks added in 0.3 (A3: 0.4.4, Fri 27 Nov 2026, "0.4.3 recommended" as a choice in the Simulator and the test shock, the Simulator's starting setting since version 0.4.4 of 28 Nov 2026, run without the suite's SAM and vintage pins; BSP2, CT3: 0.4.3, 26 Nov 2026, PAMPh's own BSP rule on the 0.4.3 default central case and the carbon tax on the default setting, both opt-in, no engine change; OSF1: 0.4.3, 26 Nov 2026, the oil shock's SAM family by contents (a fix; no default result changes), run without the suite's INFINITY_GEM_* pins; EQC1, JRC1: 0.4.3, registered 26 Nov 2026, the opt-in equipment channel and a joint re-fit candidate, run without the suite's INFINITY_GEM_* pins; BM1, WL1, HG1: 0.4.3, 25 Nov 2026, the standard CGE tests on the default model; GDP186: 0.4.3, 25 Nov 2026, the opt-in 2026 GDP growth target by name; R43: 0.4.3, 21 Nov 2026, the 0.4.3 default on SAM v1.1 and the Q3 2026 public-works shock; S14: 0.4.3, 21 Nov 2026, the opt-in Infinity GEM SAM v1.1 (rice tariff fix) and the rice-tariff guard; MP2, CT2: 0.4.3, 21 Nov 2026, the opt-in PAMPh Annex 3 BSP rule and the carbon tax in the dynamic model; PW1, DM1, VT1: 0.4.3, 21 Nov 2026, all opt-in; GF2: 0.4.3, 21 Nov 2026, the opt-in gfin in the dynamic model, debt by scenario and foreign flows by institution; CT1: 0.4.3, 21 Nov 2026, the opt-in electricity vs fuels bundle and carbon tax; EV1: 0.4.3, 21 Nov 2026, the opt-in equivalent variation; INV1: 0.4.3, 18 Nov 2026, the opt-in investment target refreshed and netted; R41F: 0.4.2, 18 Nov 2026, FIES 2025 the default base; RG1: 0.4.2, 18 Nov 2026, regional Phase 0, opt-in research; FB1: 0.4.2, 18 Nov 2026, the opt-in FIES 2025 base;R42: 0.4.2, 15 Nov 2026, overnight, the opt-in "0.4.2 candidate" setting; CET1, IS1, ERP1: 0.4.2, 14-15 Nov 2026, its three open items, all opt-in; ACC1: 0.4.2, 14 Nov 2026, the opt-in private-investment accelerator; R41: 0.4.1, 13 Nov 2026, the 0.4.1 default; MT1, MC1: 0.4.1, 13 Nov 2026, the 0.4 misses; R4, EF1: 0.4.0, 13 Nov 2026, the 0.4 default switch; OL1: 12 Nov 2026, public oil data; S13, TS1: put in the run list 11 Nov 2026; S13 was defined on 6 Nov but not listed, TS1 was standalone; S12: 0.3.13, 24 Oct 2026, Infinity GEM SAM v0.9, customs-anchored coal and fuel account; S11: 0.3.13, 24 Oct 2026, Infinity GEM SAM v0.7b, v0.7 without the coal double count; S10: 0.3.13, 24 Oct 2026, Infinity GEM SAM v0.7, coal split from mining; OP1: 0.3.13, 23 Oct 2026, a within-year share of the world oil price reaching domestic prices; EC1: 0.3.13, 23 Oct 2026, an employment cap that settles; SL1: 0.3.13, 23 Oct 2026, slack at the start of short-run years; S7, SD1: 0.3.13, 23 Oct 2026; MG1: 0.3.13, P6, a markup pass-through that depends on the output gap; ER1: 0.3.13, P2(b), incomplete pass-through of the peso to import prices; CS1: 0.3.13, the short-run consumption rule; MK1: 0.3.13; MP1: 0.3.12; VN1: 0.3.12; IR1: 0.3.11; ST1: 0.3.11, sectoral stickiness; EN1, EN2: 0.3.11; HD1, X3: 0.3.11; S5, S6, ML2: 0.3.9; E2, X2: 0.3.9; LG1: 0.3.9; IC1, PS1, S4: 0.3.8; S3, Y6, PK1, SR1, WC1, EX1, VD1: 0.3.7; CR1: 0.3.6; ML1, LP1, SH1: 0.3.5; V4, I5, V5, S2, H2, H3: 0.3.1; W1: 0.3.2; D3: 0.3.3; W2: 0.3.4)
+@check("RX1", "re-exports net to zero under every shock (0.4.6, Thu 3 Dec 2026; a fix, on by default): "
+              "divergent pwm and pwe of the re-exported good leave no Walras slack; 'legacy' = 0.4.5 to the bit; nothing else moves")
+def rx1():
+    return _standalone("test_rex_transit.py", 5, 1800)
+
+
+@check("SV1", "every solution carries a validity report (0.4.6, Fri 4 Dec 2026; a fix, additive): each flag alone; "
+              "the benchmark and standard shocks valid; the stress test's invalid short-run points flagged; numbers unchanged")
+def sv1():
+    return _standalone("test_solution_validity.py", 4, 1800)
+
+
+@check("CW1", "IFPRI's CPI weights, opt-in (0.4.6, Fri 4 Dec 2026; cpi_weights='ifpri'): the default = today's "
+              "engine bit for bit; the vector = the validation scripts'; the full-size GAMS benchmark's 488 results matched")
+def cw1():
+    # NOT RUN (None) where the full-size GAMS benchmark's files are absent (a copy that keeps no GAMS results; the
+    # development copy and the public repository have them)
+    need = [ROOT / "validation" / "ifpri_full" / "gams_ph" / "sam_netted.csv",
+            ROOT / "validation" / "ifpri_full" / "gams_ph" / "ifpri_results.csv",
+            ROOT / "validation" / "ifpri_full" / "build_full_package.py", ROOT / "validation" / "ifpri" / "gams_ph" / "sam_netted.csv"]
+    missing = [p.relative_to(ROOT).as_posix() for p in need if not p.exists()]
+    if missing:
+        return None, f"NOT RUN: missing {', '.join(missing)}"
+    return _standalone("test_cpi_weights_ifpri.py", 3, 1800)
+
+
+EXTRA = [i3, i4, c8, y2, y3, v2, v3, e1, y4, y5, l1, h1, s1, v4, i5, v5, s2, h2, h3, a2, w1, v6, v7, m2, d3, w2, x1, ml1, lp1, sh1, cr1, s3, y6, pk1, sr1, wc1, ex1, vd1, ic1, ps1, s4, lg1, e2, x2, s5, s6, ml2, pc1, hd1, x3, en1, en2, st1, ir1, vn1, mp1, mk1, cs1, er1, mg1, sl1, ec1, s7, sd1, op1, s10, s11, s12, s13, ts1, ol1, rb1, r4, r41, ef1, mt1, mc1, acc1, cet1, is1, erp1, r42, fb1, rg1, rgb, r41f, inv1, gf1, db1, ev1, ct1, gf2, pw1, dm1, vt1, mp2, ct2, s14, r43, gdp186, bm1, wl1, hg1, eqc1, jrc1, osf1, bsp2, ct3, a3, rx1, sv1, cw1]    # checks added in 0.3 (SV1, CW1: 0.4.6, Fri 4 Dec 2026, the validity report on every solution, additive, and IFPRI's CPI weights, opt-in; RX1: 0.4.6, Thu 3 Dec 2026, re-exports net to zero under every shock, a fix on by default, 'legacy' by name; A3: 0.4.4, Fri 27 Nov 2026, "0.4.3 recommended" as a choice in the Simulator and the test shock, the Simulator's starting setting since version 0.4.4 of 28 Nov 2026, run without the suite's SAM and vintage pins; BSP2, CT3: 0.4.3, 26 Nov 2026, PAMPh's own BSP rule on the 0.4.3 default central case and the carbon tax on the default setting, both opt-in, no engine change; OSF1: 0.4.3, 26 Nov 2026, the oil shock's SAM family by contents (a fix; no default result changes), run without the suite's INFINITY_GEM_* pins; EQC1, JRC1: 0.4.3, registered 26 Nov 2026, the opt-in equipment channel and a joint re-fit candidate, run without the suite's INFINITY_GEM_* pins; BM1, WL1, HG1: 0.4.3, 25 Nov 2026, the standard CGE tests on the default model; GDP186: 0.4.3, 25 Nov 2026, the opt-in 2026 GDP growth target by name; R43: 0.4.3, 21 Nov 2026, the 0.4.3 default on SAM v1.1 and the Q3 2026 public-works shock; S14: 0.4.3, 21 Nov 2026, the opt-in Infinity GEM SAM v1.1 (rice tariff fix) and the rice-tariff guard; MP2, CT2: 0.4.3, 21 Nov 2026, the opt-in PAMPh Annex 3 BSP rule and the carbon tax in the dynamic model; PW1, DM1, VT1: 0.4.3, 21 Nov 2026, all opt-in; GF2: 0.4.3, 21 Nov 2026, the opt-in gfin in the dynamic model, debt by scenario and foreign flows by institution; CT1: 0.4.3, 21 Nov 2026, the opt-in electricity vs fuels bundle and carbon tax; EV1: 0.4.3, 21 Nov 2026, the opt-in equivalent variation; INV1: 0.4.3, 18 Nov 2026, the opt-in investment target refreshed and netted; R41F: 0.4.2, 18 Nov 2026, FIES 2025 the default base; RG1: 0.4.2, 18 Nov 2026, regional Phase 0, opt-in research; FB1: 0.4.2, 18 Nov 2026, the opt-in FIES 2025 base;R42: 0.4.2, 15 Nov 2026, overnight, the opt-in "0.4.2 candidate" setting; CET1, IS1, ERP1: 0.4.2, 14-15 Nov 2026, its three open items, all opt-in; ACC1: 0.4.2, 14 Nov 2026, the opt-in private-investment accelerator; R41: 0.4.1, 13 Nov 2026, the 0.4.1 default; MT1, MC1: 0.4.1, 13 Nov 2026, the 0.4 misses; R4, EF1: 0.4.0, 13 Nov 2026, the 0.4 default switch; OL1: 12 Nov 2026, public oil data; S13, TS1: put in the run list 11 Nov 2026; S13 was defined on 6 Nov but not listed, TS1 was standalone; S12: 0.3.13, 24 Oct 2026, Infinity GEM SAM v0.9, customs-anchored coal and fuel account; S11: 0.3.13, 24 Oct 2026, Infinity GEM SAM v0.7b, v0.7 without the coal double count; S10: 0.3.13, 24 Oct 2026, Infinity GEM SAM v0.7, coal split from mining; OP1: 0.3.13, 23 Oct 2026, a within-year share of the world oil price reaching domestic prices; EC1: 0.3.13, 23 Oct 2026, an employment cap that settles; SL1: 0.3.13, 23 Oct 2026, slack at the start of short-run years; S7, SD1: 0.3.13, 23 Oct 2026; MG1: 0.3.13, P6, a markup pass-through that depends on the output gap; ER1: 0.3.13, P2(b), incomplete pass-through of the peso to import prices; CS1: 0.3.13, the short-run consumption rule; MK1: 0.3.13; MP1: 0.3.12; VN1: 0.3.12; IR1: 0.3.11; ST1: 0.3.11, sectoral stickiness; EN1, EN2: 0.3.11; HD1, X3: 0.3.11; S5, S6, ML2: 0.3.9; E2, X2: 0.3.9; LG1: 0.3.9; IC1, PS1, S4: 0.3.8; S3, Y6, PK1, SR1, WC1, EX1, VD1: 0.3.7; CR1: 0.3.6; ML1, LP1, SH1: 0.3.5; V4, I5, V5, S2, H2, H3: 0.3.1; W1: 0.3.2; D3: 0.3.3; W2: 0.3.4)
 
 
 if __name__ == "__main__":

@@ -2,6 +2,8 @@
 
 NOT FOR CITATION until reviewed. Run:  py preshock/inflation_var.py        (several minutes; 500 bootstrap draws)
 Writes outputs/inflation_var_<date>.md and outputs/inflation_var_<date>_*.csv.
+Without the reference VAR's panel (validation/var_task1/reference/Task1_LP_Global_20261008.xlsx, not distributed with every copy) the
+one robustness run that needs it, R8 (the reference VAR's variables), is skipped with a note; every other result is the same (4 Dec 2026).
 
 Why. The combined CGE run puts 2026 consumer prices only +0.8 points above the pre-shock path, while the government's own
 revision implies about +3.5 (DBCC 193rd, 8 Jul 2026: 6.0-7.0% for 2026, against 2.0-4.0% at the 192nd, 9 Dec 2025).
@@ -153,6 +155,10 @@ def load_panel() -> pd.DataFrame:
     p.loc["2016-06-01", "bsp_d"] = 0.0          # corridor start: RRP rate reset 4.0 -> 3.0, not a policy move
     # The reference VAR's own series (a compiled panel; used from 14 Oct) for robustness run R9
     ref = ROOT / "validation" / "var_task1" / "reference" / "Task1_LP_Global_20261008.xlsx"
+    if not ref.is_file():       # 0.4.6 (4 Dec 2026): a copy without this panel skips the one run that needs it (main)
+        print(f"Note: {ref.relative_to(ROOT).as_posix()} is not in this copy, so robustness run R8 (the reference VAR's variables: world "
+              "trade, FDI, remittances) is skipped; every other result is computed as usual.")
+        return p
     tmp = Path(tempfile.gettempdir()) / "infinity_gem_inflation_var_task1.xlsx"
     shutil.copy2(ref, tmp)
     t1 = pd.read_excel(tmp, sheet_name="Data monthly").set_index("month")
@@ -468,6 +474,11 @@ def main(reps=REPS):
     for name, s in specs.items():
         s = dict(s)
         kind = s.pop("kind", "split")
+        absent = [c for c in s["names"] if c not in panel.columns]
+        if absent:              # 0.4.6 (4 Dec 2026): The reference VAR's panel is not in this copy (load_panel's note)
+            rob.append({"model": name, "period": "skipped",
+                        "months": f"needs {', '.join(absent)} from the reference VAR's panel, which is not in this copy"})
+            continue
         try:
             mm, dd = fit_spec(panel, s.pop("names"), **s)
             r, *_ = headline_stats(mm, dd, panel, kind)

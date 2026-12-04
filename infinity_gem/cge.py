@@ -43,6 +43,9 @@ Usage
 """
 from __future__ import annotations
 
+import os
+import threading
+
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -75,7 +78,16 @@ def _by_code(value, codes, default):
     return np.full(len(codes), float(value))
 
 
+# 0.4.6 (Fri 4 Dec 2026, check SV1; the validity report): while CGE.solve() evaluates its solution once more, _pos counts
+# the entries it raises to 1e-12 (the division guard is then active); at all other times _GUARD.hits is None and _pos only
+# guards, as before. One counter per thread, so solves running side by side (the Simulator's sessions) do not mix.
+_GUARD = threading.local()
+
+
 def _pos(x):
+    hits = getattr(_GUARD, "hits", None)
+    if hits is not None:
+        _GUARD.hits = hits + int(np.count_nonzero(np.asarray(x) < 1e-12))
     return np.maximum(x, 1e-12)
 
 
@@ -87,6 +99,12 @@ class Solution:
     message: str
     residual_max: float
     shocks: dict = field(default_factory=dict)
+    # 0.4.6 (Fri 4 Dec 2026, check SV1): the validity report that CGE.solve() sets on every solution it returns: valid (True
+    # when solution_warnings finds nothing) and warnings (its list of short strings). Plain class attributes, not fields, so a
+    # Solution's fields, equality and copies are as before. None and () = not computed (VALIDITY_REPORT off, or a Solution
+    # made elsewhere). ok keeps its meaning: the model's equations hold at x.
+    valid = None
+    warnings = ()
 
     def __getitem__(self, k):
         return self.v[k]
@@ -95,12 +113,82 @@ class Solution:
         return k in self.v
 
 
+# 0.4.6 (Fri 4 Dec 2026, check SV1): the validity report. False skips it (Solution.valid stays None); the solutions' numbers
+# are the same, to the bit, either way (check SV1 compares them).
+VALIDITY_REPORT = True
+VALIDITY_PRICES = ("PA", "PX", "PDS", "PE", "PM", "PQ", "PQH", "PVA", "CPI", "EXR")
+VALIDITY_QUANTITIES = ("QA", "QX", "QD", "QE", "QM", "QQ", "QF", "QVA", "QINT", "QH", "QHA", "QG", "QINV")
+
+
+def solution_warnings(v, use=None, mps=None, guard_hits=0, factors=None, acts=None) -> list:
+    """0.4.6 (Fri 4 Dec 2026, check SV1): what makes a point of the model economically invalid, as short strings; an empty
+    list = valid. A pure function of a solution's variables v (Solution.v) and the model's own data: use (the factor-by-activity
+    cells in use, CGE.use), mps (the households' base saving rates, CGE.mps), guard_hits (how many entries the division guard
+    raised to 1e-12 at the point; CGE.solve counts them) and, for the messages only, the factor and activity names.
+    Flags: a value that is not finite; a price at or below zero (VALIDITY_PRICES); a quantity below -1e-9 (VALIDITY_QUANTITIES;
+    the tolerance of the solver stress test and the rigging audit, for quantities that are zero by construction); a negative
+    factor return (W in the cells in use, such as a negative rent, or WF); an active guard: the division guard max(x, 1e-12),
+    or the bound of the saving rates to [-1, 1] (|mps x (1 + MPSADJ)| above 1). At such a point the model's equations may
+    hold (ok True), but it is not an equilibrium of the economy the model describes: report it, do not use its numbers."""
+    out = []
+    arr = {k: np.atleast_1d(np.asarray(v[k], dtype=float)) for k in VALIDITY_PRICES + VALIDITY_QUANTITIES + ("W", "WF", "MPSADJ")
+           if k in v and v[k] is not None}
+    bad = [k for k, a in arr.items() if not np.all(np.isfinite(a))]
+    if bad:
+        out.append("value not finite: " + ", ".join(bad))
+    for k in VALIDITY_PRICES:
+        if k in arr and np.any(arr[k] <= 0):
+            a = arr[k]
+            out.append(f"price at or below zero: {k}, {int(np.count_nonzero(a <= 0))} of {a.size}, smallest {np.min(a[a <= 0]):.4g}")
+    for k in VALIDITY_QUANTITIES:
+        if k in arr and np.any(arr[k] < -1e-9):
+            a = arr[k]
+            out.append(f"negative quantity: {k}, {int(np.count_nonzero(a < -1e-9))} of {a.size}, smallest {np.min(a[a < -1e-9]):.4g}")
+    if "W" in arr:
+        W = arr["W"]
+        neg = W < 0
+        if use is not None and np.shape(use) == W.shape:
+            neg = neg & np.asarray(use, dtype=bool)
+        if np.any(neg):
+            cells = list(zip(*np.nonzero(neg)))
+            named = ""
+            if factors is not None and acts is not None and W.ndim == 2:
+                named = " (" + ", ".join(f"{factors[i]} in {acts[j]} {W[i, j]:.4g}" for i, j in cells[:3]) \
+                        + (", ..." if len(cells) > 3 else "") + ")"
+            out.append(f"negative factor return: W, {len(cells)} cell(s), smallest {np.min(W[neg]):.4g}{named}")
+    if "WF" in arr and np.any(arr["WF"] < 0):
+        out.append(f"negative factor return: WF, {int(np.count_nonzero(arr['WF'] < 0))} of {arr['WF'].size}")
+    if guard_hits:
+        out.append(f"guard active: division guard max(x, 1e-12), {int(guard_hits)} entries raised")
+    if mps is not None and "MPSADJ" in arr:
+        rate = np.asarray(mps, dtype=float) * (1 + arr["MPSADJ"])
+        if np.any(np.abs(rate) > 1):
+            out.append(f"guard active: saving rates bounded to [-1, 1], {int(np.count_nonzero(np.abs(rate) > 1))} household group(s)")
+    return out
+
+
+def ifpri_cpi_weights(hc, QQ0, QD0, QM0, rex, mtax, trc):
+    """0.4.6 (Fri 4 Dec 2026, check CW1): IFPRI's CPI weights, cwts_c = hc_c x PQ0_c / sum_k (hc_k x PQ0_k), with IFPRI's
+    base composite price PQ0_c = QQ0_c / (QD0_c + (QM0_c + mtax_c + trcimp_c) / PDD0_c) (CGE's docstring, cpi_weights). Arrays
+    by commodity at the benchmark (CGE's calibration): hc households' market purchases, QQ0 absorption at purchasers' prices,
+    QD0 domestic sales, QM0 imports net of re-exports, rex re-exports, mtax tariffs, trc margins. A pure function."""
+    hc, QQ0, QD0, QM0, rex, mtax, trc = (np.asarray(a, dtype=float) for a in (hc, QQ0, QD0, QM0, rex, mtax, trc))
+    with np.errstate(divide="ignore", invalid="ignore"):
+        share_d = np.where(QD0 + QM0 + rex > 0, QD0 / (QD0 + QM0 + rex), 1.0)   # IFPRI's margin split (its data, before netting)
+        trcdom, trcimp = trc * share_d, trc * (1 - share_d)
+        PDD0 = np.where(QD0 > 0, (QD0 + trcdom) / QD0, 1.0)
+        QQ0_ifpri = QD0 + (QM0 + mtax + trcimp) / PDD0                       # IFPRI's composite quantity
+        PQ0 = np.where(QQ0_ifpri > 0, QQ0 / QQ0_ifpri, 1.0)
+    w = hc * PQ0
+    return w / w.sum()
+
+
 class CGE:
     # ================================================================== calibration
     def __init__(self, sam: SAM, elasticities=None, closure="investment", unemployed=(), capital="mobile", les=None,
                  margins="composite", home="market", gov="real", inv="fixed", wage="real", land="mobile",
                  fx="fixed", pricing="flex", sticky_acts=None, hoarding=0.0, energy_nest=None, interest=None, vintage=None,
-                 markup_acts=None, labour_cap=False, gfin=None, carbon=None):
+                 markup_acts=None, labour_cap=False, gfin=None, carbon=None, rex_pricing=None, cpi_weights="sam"):
         """closure: 'investment' (real investment fixed, saving rates adjust), 'savings' (saving rates
         fixed, investment adjusts) or 'keynesian' (short-run, demand-driven: investment AND saving rates
         fixed; the exchange rate is fixed and serves as numeraire; foreign savings (the current account)
@@ -276,7 +364,38 @@ class CGE:
         stays homogeneous), as a specific tax on the buyer's price: the energy prices in the bundle, the Leontief input cost,
         and households' purchase prices PQH (the CPI then counts the tax). Government purchases, investment, stocks and exports
         pay none. The revenue ('CTREV'; by commodity 'CTc') goes to the government; the rebuilt SAM books it in the stax row.
-        CGE.emissions(sol) reports Mt CO2 by fuel and buyer (government purchases emit at 'ef'). Check CT1."""
+        CGE.emissions(sol) reports Mt CO2 by fuel and buyer (government purchases emit at 'ef'). Check CT1.
+        rex_pricing: the price of re-exports (0.4.6, 3 Dec 2026, a FIX; check RX1). Re-exports (self.rex:
+        recorded exports above domestic output, 'cmach') are imported goods exported again with no tariff, margin or domestic
+        value added, so no resident earns anything on them. 'transit' (the default; None = the environment variable
+        INFINITY_GEM_REX_PRICING, else 'transit') books them in the current account at ONE price on both sides, the world price paid for
+        them (pwm, before any pricing to market), so they net to zero under every shock, as IFPRI's model on the netted SAM (the
+        18 Nov 2026 full-size GAMS benchmark) has it. 'legacy' (0.4.5 and before) bought them at pwm and sold them at pwe: when a
+        shock moved the two world prices of a re-exported good apart, EXR x sum((pwe - pwm) x rex) entered the current account
+        but no domestic income or saving account, so savings = investment held only through a non-zero Walras slack (found by
+        a solver stress test, 2 Dec 2026: up to 5.6% of investment). The two agree whenever pwm and pwe of the
+        re-exported goods move together (every shock that leaves them at their base: the published runs).
+        cpi_weights: the weights of the consumer price index (0.4.6, Fri 4 Dec 2026, opt-in; check CW1). The CPI is the
+        numeraire, and government transfers (and a real wage) are indexed to it, so its basket is part of the model.
+        'sam' (the default, as before): households' market purchases by commodity at the benchmark, cwts_c = hc_c / sum(hc).
+        'ifpri': IFPRI's convention (Lofgren, Harris and Robinson 2002; the GAMS model's cwts, CPI0 and PQ0), the same
+        consumption shares times IFPRI's base composite prices PQ0_c, normalised to sum to one:
+            cwts_c = hc_c x PQ0_c / sum_k (hc_k x PQ0_k),    PQ0_c = QQ0_c / (QD0_c + (QM0_c + mtax_c + trcimp_c) / PDD0_c),
+        where QQ0 is the absorption at purchasers' prices (the SAM's row of c less exports), QD0 domestic sales, QM0 imports
+        net of re-exports, mtax the tariffs, trc the margins on c, split between domestic sales and imports in proportion to
+        QD0 and QM0 + rex (as IFPRI's data split them), trcdom + trcimp = trc, and PDD0_c = (QD0_c + trcdom_c) / QD0_c (1
+        without domestic sales). IFPRI measures quantities in units whose base price carries the sales tax and the margins;
+        this engine sets every base price to 1, so with these weights its CPI moves exactly as IFPRI's index relative to its
+        base. With 'ifpri' and margins='split' the engine reproduces IFPRI's GAMS results on the full-size Philippine SAM
+        (check CW1). The weights are computed from the engine's own calibrated data for the SAM in use (ifpri_cpi_weights)."""
+        if rex_pricing is None:                      # 0.4.6 (3 Dec 2026, check RX1): see the docstring
+            rex_pricing = os.environ.get("INFINITY_GEM_REX_PRICING", "transit")
+        if rex_pricing not in ("transit", "legacy"):
+            raise ValueError("rex_pricing must be 'transit' (default) or 'legacy' (0.4.5 and before)")
+        self.rex_pricing = rex_pricing
+        if cpi_weights not in ("sam", "ifpri"):      # 0.4.6 (4 Dec 2026, check CW1): see the docstring
+            raise ValueError("cpi_weights must be 'sam' (default) or 'ifpri' (IFPRI's convention)")
+        self.cpi_weights = cpi_weights
         if not 0.0 <= hoarding < 1.0:
             raise ValueError("hoarding must be in [0, 1)")
         if hoarding > 0 and closure != "keynesian":
@@ -430,7 +549,8 @@ class CGE:
         trc = t.loc["trc", C].values
         # Re-exports: where recorded exports exceed domestic output (e.g. electronics, 'cmach'), the
         # excess is treated as imported goods exported again at world prices, with no tariff, margin or
-        # domestic value added. They enter both sides of the current account in fixed quantities.
+        # domestic value added. They enter both sides of the current account in fixed quantities, at one
+        # price (rex_pricing='transit', the default since 0.4.6), so they net to zero.
         self.rex = np.maximum(self.QE0 - self.QX0, 0.0)
         self.QE0 = self.QE0 - self.rex
         self.QM0 = self.QM0 - self.rex
@@ -572,6 +692,8 @@ class CGE:
         # CPI weights (household consumption)
         hc = t.loc[C, H].sum(axis=1).values - hcs                   # market purchases (all purchases by default)
         self.cwts = hc / hc.sum()
+        if cpi_weights == "ifpri":                  # 0.4.6 (4 Dec 2026, check CW1; opt-in): IFPRI's convention (docstring)
+            self.cwts = ifpri_cpi_weights(hc, self.QQ0, self.QD0, self.QM0, self.rex, mtax, trc)
         self.YH0, self.YE0, self.EH0 = YH0, YE0, EH0
         self.carbon = None                           # 0.4.3 (21 Nov 2026): the opt-in carbon tax (check CT1)
         if carbon is not None:
@@ -1070,7 +1192,14 @@ class CGE:
         imp_fcu = (pwm * (QM + self.rex)).sum() if sh["erpt"] is None else (pwm * QM + pwm_x * self.rex).sum()   # 0.3.13 (P2(b))
         fcu_out = imp_fcu + self.frow_out.sum() + self.erow_out + self.hrow_out.sum() + self.grow_out \
             + sh["grow_out_add"]
-        fcu_in = (pwe * (QE + self.rex)).sum() + frow_in.sum() + self.erow_in + hrow_in.sum() + self.grow_in + self.fsav * FSAVS
+        # 0.4.6 (3 Dec 2026, check RX1): re-exports are sold at the price paid for them, pwm_x ('transit'). 'legacy'
+        # (0.4.5 and before) sold them at pwe, so a gap between pwm and pwe reached the current account but no domestic account.
+        # The transit term is added to the old sum: it is exactly 0.0 when pwm_x = pwe, so such runs keep the old numbers to the bit.
+        pwe_rex = pwe if self.rex_pricing == "legacy" else pwm_x
+        fcu_in = (pwe * (QE + self.rex)).sum()
+        if self.rex_pricing != "legacy":
+            fcu_in = fcu_in + ((pwm_x - pwe) * self.rex).sum()
+        fcu_in = fcu_in + frow_in.sum() + self.erow_in + hrow_in.sum() + self.grow_in + self.fsav * FSAVS
         fcu_in += GFOR                                                     # 0.4.3 (gfin): government borrowing abroad
         res.append(np.array([(fcu_out - fcu_in) / self.QM0.sum()]))        # current account
         INVV = float(PQ @ (QINV + self.qdst))
@@ -1094,7 +1223,8 @@ class CGE:
                  CPI=CPI, PTRC=PTRC, YF=YF, YIF=YIF, YE=YE, YH=YH, DY=DY, EH=EH, HSAV=HSAV, ESAV=ESAV,
                  YG=YG, GEXP=GEXP, GSAV=GSAV, MTAX=MTAX, STAX=STAX, ATAX=ATAX, T=T, MPSADJ=MPSADJ, IADJ=IADJ,
                  RINT=(float(g("CLOS")[0]) if self.closure == "interest" else 0.0),
-                 WALRAS=WALRAS, fcu_out=fcu_out, fcu_in=fcu_in, FSAV=self.fsav * FSAVS, UNITREV=UNITREV)
+                 WALRAS=WALRAS, fcu_out=fcu_out, fcu_in=fcu_in, FSAV=self.fsav * FSAVS, UNITREV=UNITREV,
+                 pwe_rex=pwe_rex)                # 0.4.6: the US$ price re-exports are sold at (gdp(), rebuild_sam())
         if self.gfin is not None:                # 0.4.3 (gfin, check GF1)
             V["GFADJ"], V["GFOR"], V["GBOR_D"] = GF, GFOR, GBOR_D
         if cb is not None:                       # 0.4.3 (check CT1)
@@ -1362,7 +1492,8 @@ class CGE:
         r0 = f(x0)
         if np.abs(r0).max() < tol:
             R, V = self.evaluate(x0, sh)
-            return Solution(x0, V, True, "starting point already solves the model", float(np.abs(R).max()), spec or {})
+            return self._with_validity(Solution(x0, V, True, "starting point already solves the model", float(np.abs(R).max()),
+                                                spec or {}), sh)     # 0.4.6 (4 Dec 2026, check SV1): the validity report
         out = root(f, x0, method="hybr", options={"xtol": 1e-12, "maxfev": 200 * (self.n + 1)})
         if not out.success or np.abs(out.fun).max() > 1e-7:
             out2 = root(f, out.x if np.isfinite(out.x).all() else x0, method="lm", options={"xtol": 1e-13, "maxiter": 20000})
@@ -1392,7 +1523,25 @@ class CGE:
                 return alt
         if verbose:
             print(f"solve: {'OK' if ok else 'FAILED'}  max residual {np.abs(R).max():.2e}  Walras {V['WALRAS']:.2e}  ({out.message})")
-        return Solution(out.x, V, ok, str(out.message), float(np.abs(R).max()), spec or {})
+        return self._with_validity(Solution(out.x, V, ok, str(out.message), float(np.abs(R).max()), spec or {}), sh)   # 0.4.6: SV1
+
+    def _with_validity(self, sol: Solution, sh) -> Solution:
+        """0.4.6 (Fri 4 Dec 2026, check SV1): set the validity report on a solution solve() returns: sol.warnings (the list
+        of solution_warnings) and sol.valid (True when it is empty). The point is evaluated once more with the division guard
+        counting; evaluate() changes nothing outside itself, so the solution's numbers are the same, to the bit, with the report
+        or without it (VALIDITY_REPORT = False). ok keeps its meaning; nothing is printed. A failed solve gets the report too."""
+        if not VALIDITY_REPORT:
+            return sol
+        _GUARD.hits = 0
+        try:
+            with np.errstate(all="ignore"):
+                self.evaluate(sol.x, sh)
+            hits = _GUARD.hits
+        finally:
+            _GUARD.hits = None
+        sol.warnings = solution_warnings(sol.v, use=self.use, mps=self.mps, guard_hits=hits, factors=self.F, acts=self.A)
+        sol.valid = not sol.warnings
+        return sol
 
     # ================================================================== reporting
     def gdp(self, sol: Solution) -> dict:
@@ -1401,7 +1550,8 @@ class CGE:
         C_ = float(v["PQ"] @ v["QH"].sum(axis=1)) + float(v["PX"] @ v["QHA"].sum(axis=1))   # + own produce (0.3.1)
         G_ = float(v["PQ"] @ v["QG"])
         I_ = float(v["PQ"] @ (v["QINV"] + self.qdst))
-        X_ = float(v["PE"] @ v["QE"]) + float(v["EXR"] * (v["pwe"] @ self.rex))
+        prx = v["pwe_rex"] if "pwe_rex" in v else v["pwe"]     # 0.4.6: re-exports at the price they are sold at
+        X_ = float(v["PE"] @ v["QE"]) + float(v["EXR"] * (prx @ self.rex))
         M_ = float(v["EXR"] * (v["pwm"] @ (v["QM"] + self.rex)))
         if "PQH" in v:                           # 0.4.3: households' purchases include the carbon tax
             C_ = float(v["PQH"] @ v["QH"].sum(axis=1)) + float(v["PX"] @ v["QHA"].sum(axis=1))
@@ -1621,7 +1771,8 @@ class CGE:
         S.loc[C, "gov"] = v["QG"] * v["PQ"]
         S.loc[C, "s-i"] = v["QINV"] * v["PQ"]
         S.loc[C, "dstk"] = self.qdst * v["PQ"]
-        S.loc[C, "row"] = v["QE"] * v["PE"] + v["pwe"] * EXR * self.rex
+        prx = v["pwe_rex"] if "pwe_rex" in v else v["pwe"]     # 0.4.6: re-exports at the price they are sold at
+        S.loc[C, "row"] = v["QE"] * v["PE"] + prx * EXR * self.rex
         S.loc["row", C] = v["pwm"] * EXR * (v["QM"] + self.rex)
         S.loc["mtax", C] = v["MTAX"]
         S.loc["stax", C] = v["STAX"]
